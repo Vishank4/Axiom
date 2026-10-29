@@ -1,12 +1,9 @@
 import { useState } from "react";
 import type { ReportClaim, CaseData } from "../data/sampleCases";
-import { ChevronDown, ChevronRight, CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import { ChevronDown, ChevronRight, CheckCircle2, XCircle, AlertCircle, FileText } from "lucide-react";
 
 interface Props {
   caseData: CaseData;
-  onApprove?: () => void;
-  onDecline?: () => void;
-  onRefer?: () => void;
 }
 
 type Section = {
@@ -16,31 +13,30 @@ type Section = {
 
 const claimConfig = {
   VERIFIED: {
-    icon: CheckCircle,
-    color: "text-emerald-clean",
-    border: "border-emerald-clean/25",
-    bg: "bg-emerald-clean/5",
+    icon: CheckCircle2,
+    color: "text-status-approved",
+    border: "border-status-approved/30",
+    bg: "bg-status-approved/5",
   },
   UNVERIFIED: {
     icon: XCircle,
-    color: "text-crimson-warn",
-    border: "border-crimson-warn/25",
-    bg: "bg-crimson-warn/5",
+    color: "text-status-declined",
+    border: "border-status-declined/30",
+    bg: "bg-status-declined/5",
   },
   PARTIAL: {
     icon: AlertCircle,
-    color: "text-amber-warm",
-    border: "border-amber-warm/25",
-    bg: "bg-amber-warm/5",
+    color: "text-status-referred",
+    border: "border-status-referred/30",
+    bg: "bg-status-referred/5",
   },
 };
 
-const recommendationColors: Record<string, { pill: string; action: string }> = {
-  APPROVE: { pill: "bg-emerald-clean/15 text-emerald-clean border-emerald-clean/30", action: "approve" },
-  DECLINE: { pill: "bg-crimson-warn/15 text-crimson-warn border-crimson-warn/30", action: "decline" },
-  REFER_TO_HUMAN: { pill: "bg-amber-warm/15 text-amber-warm border-amber-warm/30", action: "refer" },
-  CONDITIONAL_APPROVE: { pill: "bg-amber-warm/15 text-amber-warm border-amber-warm/30", action: "refer" },
-  HARD_DECLINE: { pill: "bg-crimson-warn/15 text-crimson-warn border-crimson-warn/30", action: "decline" },
+const recommendationColors: Record<string, string> = {
+  APPROVE: "border-status-approved/30 text-status-approved bg-status-approved/10",
+  DECLINE: "border-status-declined/30 text-status-declined bg-status-declined/10",
+  REFER_TO_HUMAN: "border-status-referred/30 text-status-referred bg-status-referred/10",
+  HARD_DECLINE: "border-status-declined/30 text-status-declined bg-status-declined/10",
 };
 
 function AccordionSection({
@@ -51,29 +47,28 @@ function AccordionSection({
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <div className="border border-border-subtle rounded-lg overflow-hidden">
+    <div className="border border-cockpit-line rounded-lg overflow-hidden bg-cockpit-bg">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center justify-between w-full px-4 py-3 bg-surface-elevated hover:bg-surface transition-colors duration-150"
+        className="flex items-center justify-between w-full px-4 py-2.5 bg-cockpit-card hover:bg-[#1D1D22] transition-colors"
       >
-        <span className="text-xs font-medium text-warm-bone/70 uppercase tracking-widest">
+        <span className="text-xs font-semibold text-cockpit-text">
           {title}
         </span>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-warm-bone/30">
-            {claims.filter((c) => c.status === "VERIFIED").length}/
-            {claims.length} verified
+          <span className="text-[10px] font-mono text-cockpit-mut">
+            {claims.filter((c) => c.status === "VERIFIED").length}/{claims.length} verified
           </span>
           {open ? (
-            <ChevronDown size={14} className="text-warm-bone/30" />
+            <ChevronDown size={13} className="text-cockpit-mut" />
           ) : (
-            <ChevronRight size={14} className="text-warm-bone/30" />
+            <ChevronRight size={13} className="text-cockpit-mut" />
           )}
         </div>
       </button>
 
       {open && (
-        <div className="divide-y divide-border-subtle">
+        <div className="divide-y divide-cockpit-line p-1">
           {claims.map((claim, idx) => {
             const cfg = claimConfig[claim.status] ?? claimConfig.UNVERIFIED;
             const Icon = cfg.icon;
@@ -81,24 +76,24 @@ function AccordionSection({
             return (
               <div
                 key={idx}
-                className={`flex items-start gap-3 px-4 py-3 ${cfg.bg}`}
+                className={`flex items-start gap-2.5 px-3 py-2.5 rounded ${cfg.bg}`}
               >
                 <Icon
                   size={14}
                   className={`shrink-0 mt-0.5 ${cfg.color}`}
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-[12px] text-warm-bone/75 leading-snug">
+                  <p className="text-xs text-cockpit-text/90 leading-snug">
                     {claim.statement}
                   </p>
                   {claim.evidence && (
-                    <p className="mt-1 text-[10px] font-mono text-warm-bone/35 leading-relaxed">
-                      {claim.evidence}
+                    <p className="mt-1 text-[10px] font-mono text-cockpit-mut leading-relaxed">
+                      Evidence: {claim.evidence}
                     </p>
                   )}
                 </div>
                 <span
-                  className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-medium ${cfg.border} ${cfg.color} bg-transparent`}
+                  className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-mono font-semibold ${cfg.border} ${cfg.color}`}
                 >
                   {claim.status}
                 </span>
@@ -111,69 +106,73 @@ function AccordionSection({
   );
 }
 
-export default function ReportPanel({
-  caseData,
-  onApprove,
-  onDecline,
-  onRefer,
-}: Props) {
+export default function ReportPanel({ caseData }: Props) {
   const { report, decision } = caseData;
-  const recCfg =
+  const pillClass =
     recommendationColors[decision.recommendation] ?? recommendationColors.REFER_TO_HUMAN;
 
   const sections: Section[] = [
     {
-      title: "Income & Stability",
+      title: "Income & Stability Verification",
       claims: report.claims.filter((c) => c.category === "INCOME"),
     },
     {
-      title: "Obligation & Repayment",
+      title: "Debt Obligations & Cashflow Outflows",
       claims: report.claims.filter((c) => c.category === "OBLIGATION"),
     },
     {
-      title: "Behavioral Signals",
+      title: "Behavioral Transaction Signals",
       claims: report.claims.filter((c) => c.category === "BEHAVIOR"),
     },
     {
-      title: "Document Integrity",
+      title: "Document Integrity & Arithmetic Reconciliation",
       claims: report.claims.filter((c) => c.category === "INTEGRITY"),
     },
   ].filter((s) => s.claims.length > 0);
 
   return (
-    <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
+    <div className="rounded-xl border border-cockpit-line bg-cockpit-card p-5 space-y-4 shadow-sm">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h3 className="text-xs uppercase tracking-widest text-warm-bone/40 font-medium">
-          Underwriting Dossier
-        </h3>
+      <div className="flex items-center justify-between border-b border-cockpit-line pb-3">
+        <div className="flex items-center gap-2">
+          <FileText size={15} className="text-vermilion" />
+          <h3 className="text-xs font-mono uppercase tracking-wider text-cockpit-mut">
+            Underwriting Dossier
+          </h3>
+        </div>
+
         <span
-          className={`rounded border px-2 py-0.5 text-[10px] font-medium ${recCfg.pill}`}
+          className={`rounded border px-2.5 py-0.5 text-[10px] font-mono font-bold ${pillClass}`}
         >
           {decision.recommendation.replace(/_/g, " ")}
         </span>
       </div>
 
-      {/* Summary */}
+      {/* Streaming Narrative Summary */}
       {report.summary && (
-        <p className="text-xs text-warm-bone/55 leading-relaxed border-l-2 border-amber-warm/40 pl-3">
-          {report.summary}
-        </p>
+        <div className="rounded-lg bg-cockpit-bg border border-cockpit-line p-3.5 space-y-1">
+          <span className="text-[10px] font-mono uppercase text-cockpit-mut">
+            Executive Summary Narrative
+          </span>
+          <p className="text-xs text-cockpit-text/90 leading-relaxed font-sans border-l-2 border-vermilion pl-2.5">
+            {report.summary}
+          </p>
+        </div>
       )}
 
-      {/* Adverse reasons */}
+      {/* Adverse Reason Codes */}
       {decision.adverseReasons && decision.adverseReasons.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[10px] uppercase tracking-widest text-warm-bone/30 font-medium">
-            Adverse Action Reasons
+          <p className="text-[10px] font-mono uppercase text-status-declined font-semibold">
+            Adverse Action Codes (Mandatory Disclosure)
           </p>
           {decision.adverseReasons.map((reason, idx) => (
             <div
               key={idx}
-              className="flex items-start gap-2 rounded-md bg-crimson-warn/5 border border-crimson-warn/15 px-3 py-2"
+              className="flex items-start gap-2 rounded-lg bg-status-declined/10 border border-status-declined/25 px-3 py-2 text-xs"
             >
-              <span className="shrink-0 mt-0.5 w-1.5 h-1.5 rounded-full bg-crimson-warn/60" />
-              <p className="text-[11px] text-crimson-warn/80 leading-snug">
+              <span className="shrink-0 mt-1 w-1.5 h-1.5 rounded-full bg-status-declined" />
+              <p className="text-[11px] text-cockpit-text leading-snug">
                 {reason}
               </p>
             </div>
@@ -181,43 +180,17 @@ export default function ReportPanel({
         </div>
       )}
 
-      {/* Claim sections */}
-      <div className="space-y-2">
+      {/* Accordion Claim Categories */}
+      <div className="space-y-2 pt-1">
         {sections.map((section) => (
           <AccordionSection
             key={section.title}
             title={section.title}
             claims={section.claims}
-            defaultOpen={section.title === "Income & Stability"}
+            defaultOpen={section.title === "Income & Stability Verification"}
           />
         ))}
-      </div>
-
-      {/* Reviewer action buttons */}
-      <div className="flex items-center gap-2 pt-2 border-t border-border-subtle">
-        <p className="text-[10px] text-warm-bone/30 flex-1">
-          Human review required — override ML recommendation
-        </p>
-        <button
-          onClick={onRefer}
-          className="rounded-lg border border-amber-warm/30 bg-amber-warm/8 px-3 py-1.5 text-[11px] font-medium text-amber-warm hover:bg-amber-warm/15 transition-colors"
-        >
-          Refer
-        </button>
-        <button
-          onClick={onDecline}
-          className="rounded-lg border border-crimson-warn/30 bg-crimson-warn/8 px-3 py-1.5 text-[11px] font-medium text-crimson-warn hover:bg-crimson-warn/15 transition-colors"
-        >
-          Decline
-        </button>
-        <button
-          onClick={onApprove}
-          className="rounded-lg border border-emerald-clean/40 bg-emerald-clean/10 px-3 py-1.5 text-[11px] font-medium text-emerald-clean hover:bg-emerald-clean/18 transition-colors"
-        >
-          Approve
-        </button>
       </div>
     </div>
   );
 }
-

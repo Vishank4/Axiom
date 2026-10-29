@@ -1,5 +1,15 @@
+import { useState } from "react";
 import type { CaseData } from "../data/sampleCases";
-import { Clock, CheckCircle, XCircle, AlertTriangle, Users, Plus, Home } from "lucide-react";
+import {
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  Clock,
+  Plus,
+  Home,
+  ChevronRight,
+  ChevronLeft,
+} from "lucide-react";
 
 interface Props {
   cases: CaseData[];
@@ -12,38 +22,33 @@ interface Props {
 const statusConfig = {
   APPROVED: {
     icon: CheckCircle,
-    color: "text-emerald-clean",
-    bg: "bg-emerald-clean/10",
-    border: "border-emerald-clean/20",
-    dot: "bg-emerald-clean",
+    color: "text-status-approved",
+    dot: "bg-status-approved",
+    ring: "ring-status-approved/30",
   },
   DECLINED: {
     icon: XCircle,
-    color: "text-crimson-warn",
-    bg: "bg-crimson-warn/10",
-    border: "border-crimson-warn/20",
-    dot: "bg-crimson-warn",
+    color: "text-status-declined",
+    dot: "bg-status-declined",
+    ring: "ring-status-declined/30",
   },
   REFERRED: {
     icon: AlertTriangle,
-    color: "text-amber-warm",
-    bg: "bg-amber-warm/10",
-    border: "border-amber-warm/20",
-    dot: "bg-amber-warm",
+    color: "text-status-referred",
+    dot: "bg-status-referred",
+    ring: "ring-status-referred/30",
   },
   PENDING: {
     icon: Clock,
-    color: "text-warm-bone/40",
-    bg: "bg-surface-elevated",
-    border: "border-border-subtle",
-    dot: "bg-warm-bone/30",
+    color: "text-cockpit-mut",
+    dot: "bg-cockpit-mut",
+    ring: "ring-cockpit-mut/30",
   },
   FRAUD_BLOCK: {
     icon: XCircle,
-    color: "text-crimson-warn",
-    bg: "bg-crimson-warn/10",
-    border: "border-crimson-warn/20",
-    dot: "bg-crimson-warn",
+    color: "text-status-declined",
+    dot: "bg-status-declined",
+    ring: "ring-status-declined/30",
   },
 };
 
@@ -62,130 +67,164 @@ export default function Sidebar({
   onOpenNewCaseModal,
   onGoHome,
 }: Props) {
-  return (
-    <aside className="w-64 shrink-0 flex flex-col h-full border-r border-border-subtle bg-surface overflow-hidden">
-      {/* Logo / Brand & Home toggle */}
-      <div className="px-4 py-4 border-b border-border-subtle flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-amber-warm/20 border border-amber-warm/30 flex items-center justify-center">
-            <span className="text-amber-warm text-xs font-bold font-mono">U</span>
-          </div>
-          <div>
-            <p className="text-warm-bone text-sm font-semibold leading-tight">
-              UnderwriterOS
-            </p>
-            <p className="text-[9px] text-warm-bone/30 leading-tight">
-              Agentic Platform
-            </p>
-          </div>
-        </div>
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
 
-        {onGoHome && (
+  return (
+    <aside
+      className={`relative shrink-0 flex flex-col h-full border-r border-cockpit-line bg-cockpit-card transition-all duration-300 ease-in-out z-30 ${
+        isExpanded ? "w-64" : "w-16"
+      }`}
+    >
+      {/* Top Brand Header */}
+      <div className="h-14 border-b border-cockpit-line flex items-center justify-between px-3">
+        {isExpanded ? (
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-md bg-paper text-ink flex items-center justify-center font-display font-extrabold text-xs shrink-0">
+              U
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-cockpit-text truncate font-display">
+                UnderwriterOS
+              </p>
+              <p className="text-[10px] font-mono text-cockpit-mut truncate">
+                Case Queue ({cases.length})
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="w-8 h-8 rounded-md bg-paper text-ink flex items-center justify-center font-display font-extrabold text-xs mx-auto">
+            U
+          </div>
+        )}
+
+        {isExpanded && onGoHome && (
           <button
             onClick={onGoHome}
-            title="Return to Platform Overview"
-            className="p-1.5 rounded-lg border border-border-subtle bg-surface-elevated/70 text-warm-bone/50 hover:text-warm-bone hover:border-border-subtle/80 transition-colors"
+            title="Return to Landing Page"
+            className="p-1 rounded-md text-cockpit-mut hover:text-cockpit-text transition-colors"
           >
-            <Home size={13} />
+            <Home size={14} />
           </button>
         )}
       </div>
 
-      {/* Queue header with New Case trigger */}
-      <div className="px-4 py-3 border-b border-border-subtle flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <Users size={11} className="text-warm-bone/30" />
-          <span className="text-[10px] uppercase tracking-widest text-warm-bone/30 font-medium">
-            Case Queue
-          </span>
-          <span className="rounded-full bg-amber-warm/15 border border-amber-warm/20 text-amber-warm text-[9px] font-mono px-1.5 py-0.5 ml-1">
-            {cases.length}
-          </span>
-        </div>
+      {/* Collapse / Expand Toggle Tab */}
+      <button
+        onClick={() => setIsExpanded(!isExpanded)}
+        className="absolute -right-3 top-16 z-40 w-6 h-6 rounded-full bg-cockpit-card border border-cockpit-line flex items-center justify-center text-cockpit-mut hover:text-cockpit-text shadow-sm transition-colors"
+        title={isExpanded ? "Collapse queue rail" : "Expand case drawer"}
+      >
+        {isExpanded ? <ChevronLeft size={13} /> : <ChevronRight size={13} />}
+      </button>
 
-        {onOpenNewCaseModal && (
+      {/* Actions row in expanded mode */}
+      {isExpanded && onOpenNewCaseModal && (
+        <div className="p-3 border-b border-cockpit-line">
           <button
             onClick={onOpenNewCaseModal}
-            className="flex items-center gap-1 text-[10px] font-medium text-amber-warm hover:text-[#E89552] transition-colors py-0.5 px-1.5 rounded bg-amber-warm/10 border border-amber-warm/25"
+            className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-vermilion text-white text-xs font-semibold hover:bg-vermilion/90 transition-colors shadow-sm"
           >
-            <Plus size={11} />
-            <span>Ingest</span>
+            <Plus size={13} />
+            <span>Ingest New Case</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Case list */}
-      <div className="flex-1 overflow-y-auto py-2 space-y-0.5 px-2">
+      {/* Case Queue Items */}
+      <div className="flex-1 overflow-y-auto p-2 space-y-1.5 dark-scroll">
         {cases.map((c) => {
           const status = c.decision.status as keyof typeof statusConfig;
           const cfg = statusConfig[status] ?? statusConfig.PENDING;
-          const Icon = cfg.icon;
           const isSelected = c.caseId === selectedId;
 
           const scoreColor =
             c.creditScore >= 750
-              ? "text-emerald-clean"
+              ? "text-status-approved"
               : c.creditScore >= 620
-              ? "text-amber-warm"
-              : "text-crimson-warn";
+              ? "text-status-referred"
+              : "text-status-declined";
 
+          if (!isExpanded) {
+            // Collapsed Icon Rail Item
+            return (
+              <button
+                key={c.caseId}
+                onClick={() => onSelect(c.caseId)}
+                title={`${c.applicant.name} (${c.creditScore}) - ${status}`}
+                className={`relative w-full aspect-square rounded-xl flex flex-col items-center justify-center transition-all group ${
+                  isSelected
+                    ? "bg-cockpit-bg border-2 border-vermilion"
+                    : "hover:bg-cockpit-bg/60 border border-transparent"
+                }`}
+              >
+                {/* Status Dot */}
+                <span
+                  className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${cfg.dot} ring-2 ${cfg.ring}`}
+                />
+                <span className="text-xs font-display font-bold text-cockpit-text group-hover:text-vermilion">
+                  {c.applicant.name.charAt(0)}
+                </span>
+                <span className={`text-[9px] font-mono font-semibold ${scoreColor} mt-0.5`}>
+                  {c.creditScore}
+                </span>
+              </button>
+            );
+          }
+
+          // Expanded Drawer Item
           return (
             <button
               key={c.caseId}
               onClick={() => onSelect(c.caseId)}
-              className={`w-full rounded-lg px-3 py-3 text-left transition-all duration-150 group
-                ${
-                  isSelected
-                    ? "bg-surface-elevated border border-amber-warm/20"
-                    : "hover:bg-surface-elevated/60 border border-transparent"
-                }`}
+              className={`w-full rounded-xl p-3 text-left transition-all duration-150 border ${
+                isSelected
+                  ? "bg-cockpit-bg border-vermilion/60 shadow-sm"
+                  : "bg-cockpit-card hover:bg-cockpit-bg/60 border-transparent hover:border-cockpit-line"
+              }`}
             >
-              <div className="flex items-start justify-between gap-2 mb-1.5">
+              <div className="flex items-start justify-between gap-1.5 mb-1">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  {/* Status dot */}
-                  <span
-                    className={`shrink-0 w-1.5 h-1.5 rounded-full mt-0.5 ${cfg.dot}`}
-                  />
-                  <p className="text-[12px] font-medium text-warm-bone/80 truncate">
+                  <span className={`w-2 h-2 rounded-full ${cfg.dot} shrink-0`} />
+                  <p className="text-xs font-semibold text-cockpit-text truncate">
                     {c.applicant.name}
                   </p>
                 </div>
-
-                {/* Score badge */}
-                <span className={`shrink-0 text-[11px] font-mono font-semibold ${scoreColor}`}>
+                <span className={`text-xs font-mono font-bold ${scoreColor}`}>
                   {c.creditScore}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between pl-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] font-mono text-warm-bone/25 rounded bg-surface-elevated px-1 py-0.5">
-                    {employmentShort[c.applicant.employmentType] ?? "?"}
-                  </span>
-                  <span className="text-[9px] text-warm-bone/30">
-                    {(c.loanAmount / 100000).toFixed(1)}L
-                  </span>
-                </div>
-
-                <div className={`flex items-center gap-1 ${cfg.color}`}>
-                  <Icon size={10} />
-                  <span className="text-[9px] font-medium">
-                    {status.replace(/_/g, " ")}
-                  </span>
-                </div>
+              <div className="flex items-center justify-between text-[10px] text-cockpit-mut pl-3.5">
+                <span className="font-mono bg-cockpit-bg px-1 py-0.5 rounded border border-cockpit-line">
+                  {employmentShort[c.applicant.employmentType] ?? c.applicant.employmentType}
+                </span>
+                <span>{(c.loanAmount / 100000).toFixed(1)}L INR</span>
+                <span className={`font-semibold ${cfg.color}`}>
+                  {status.replace(/_/g, " ")}
+                </span>
               </div>
             </button>
           );
         })}
       </div>
 
-      {/* Footer */}
-      <div className="px-4 py-3 border-t border-border-subtle">
-        <p className="text-[9px] text-warm-bone/20 leading-relaxed">
-          Human-in-the-loop review required for all decisions. Not an
-          autonomous credit system.
-        </p>
-      </div>
+      {/* Rail bottom icon / shortcuts hint */}
+      {!isExpanded && (
+        <div className="p-2 border-t border-cockpit-line text-center">
+          {onOpenNewCaseModal && (
+            <button
+              onClick={onOpenNewCaseModal}
+              title="Ingest new application"
+              className="w-full aspect-square rounded-lg border border-dashed border-cockpit-line flex items-center justify-center text-cockpit-mut hover:text-cockpit-text hover:border-vermilion transition-colors"
+            >
+              <Plus size={14} />
+            </button>
+          )}
+          <span className="text-[9px] font-mono text-cockpit-mut/60 block pt-1.5" title="Keyboard navigation: J / K">
+            J/K
+          </span>
+        </div>
+      )}
     </aside>
   );
 }

@@ -1,13 +1,11 @@
-
-
 interface Props {
   score: number; // 300-900
   conformalLow?: number;
   conformalHigh?: number;
   label?: string;
+  compact?: boolean;
 }
 
-// Map score 300-900 onto arc angle
 const SCORE_MIN = 300;
 const SCORE_MAX = 900;
 const ARC_START = 215; // degrees, bottom-left
@@ -40,9 +38,9 @@ function buildArc(
 }
 
 function scoreColor(score: number): string {
-  if (score >= 750) return "#2B825B"; // emerald-clean
-  if (score >= 620) return "#D97736"; // amber-warm
-  return "#B83E3E"; // crimson-warn
+  if (score >= 750) return "#2FBF71"; // Approved green
+  if (score >= 620) return "#F2B134"; // Referred amber
+  return "#E5484D"; // Declined red
 }
 
 export default function CreditGauge({
@@ -50,6 +48,7 @@ export default function CreditGauge({
   conformalLow,
   conformalHigh,
   label,
+  compact = false,
 }: Props) {
   const clampedScore = Math.max(SCORE_MIN, Math.min(SCORE_MAX, score));
   const needleAngle = scoreToAngle(clampedScore);
@@ -76,39 +75,50 @@ export default function CreditGauge({
   // Needle tip
   const needleTip = polarToXY(cx, cy, r - 6, needleAngle);
 
+  if (compact) {
+    return (
+      <div className="flex items-center gap-3">
+        <svg viewBox="0 0 200 170" className="w-20 h-auto">
+          <path d={fullArc} fill="none" stroke="#2A2A2E" strokeWidth="12" strokeLinecap="round" />
+          {confBand && (
+            <path d={confBand} fill="none" stroke={color} strokeWidth="12" strokeLinecap="round" opacity="0.25" />
+          )}
+          <path d={filledArc} fill="none" stroke={color} strokeWidth="12" strokeLinecap="round" />
+          <circle cx={cx} cy={cy} r="6" fill={color} />
+          <circle cx={cx} cy={cy} r="3" fill="#0E0E0C" />
+          <line x1={cx} y1={cy} x2={needleTip.x} y2={needleTip.y} stroke={color} strokeWidth="3" strokeLinecap="round" />
+        </svg>
+
+        <div>
+          <span className="text-[10px] font-mono uppercase text-cockpit-mut block">
+            {label ?? "Calibrated Score"}
+          </span>
+          <p className="font-mono text-xl font-bold leading-none mt-0.5" style={{ color }}>
+            {clampedScore}
+          </p>
+          {conformalLow != null && conformalHigh != null && (
+            <p className="text-[9px] font-mono text-cockpit-mut mt-1">
+              90% CI: {conformalLow} - {conformalHigh}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col items-center gap-2">
-      <svg viewBox="0 0 200 170" className="w-full max-w-[220px]">
+    <div className="flex flex-col items-center gap-1">
+      <svg viewBox="0 0 200 170" className="w-full max-w-[200px]">
         {/* Track */}
-        <path
-          d={fullArc}
-          fill="none"
-          stroke="#1E1D1B"
-          strokeWidth="10"
-          strokeLinecap="round"
-        />
+        <path d={fullArc} fill="none" stroke="#2A2A2E" strokeWidth="10" strokeLinecap="round" />
 
         {/* Conformal uncertainty band */}
         {confBand && (
-          <path
-            d={confBand}
-            fill="none"
-            stroke={color}
-            strokeWidth="10"
-            strokeLinecap="round"
-            opacity="0.20"
-          />
+          <path d={confBand} fill="none" stroke={color} strokeWidth="10" strokeLinecap="round" opacity="0.2" />
         )}
 
         {/* Filled arc */}
-        <path
-          d={filledArc}
-          fill="none"
-          stroke={color}
-          strokeWidth="10"
-          strokeLinecap="round"
-          className="transition-all duration-700 ease-out"
-        />
+        <path d={filledArc} fill="none" stroke={color} strokeWidth="10" strokeLinecap="round" />
 
         {/* Needle */}
         <line
@@ -119,10 +129,9 @@ export default function CreditGauge({
           stroke={color}
           strokeWidth="2.5"
           strokeLinecap="round"
-          className="transition-all duration-700 ease-out"
         />
         <circle cx={cx} cy={cy} r="5" fill={color} />
-        <circle cx={cx} cy={cy} r="2.5" fill="#0B0B0C" />
+        <circle cx={cx} cy={cy} r="2.5" fill="#0E0E0C" />
 
         {/* Score label */}
         <text
@@ -138,44 +147,22 @@ export default function CreditGauge({
         </text>
 
         {/* Range labels */}
-        <text
-          x={polarToXY(cx, cy, r + 14, ARC_START).x}
-          y={polarToXY(cx, cy, r + 14, ARC_START).y}
-          textAnchor="middle"
-          fontSize="8"
-          fontFamily="JetBrains Mono, monospace"
-          fill="#918D86"
-        >
+        <text x={polarToXY(cx, cy, r + 14, ARC_START).x} y={polarToXY(cx, cy, r + 14, ARC_START).y} textAnchor="middle" fontSize="8" fontFamily="JetBrains Mono, monospace" fill="#A7A59D">
           300
         </text>
-        <text
-          x={polarToXY(cx, cy, r + 14, ARC_START + ARC_SWEEP).x}
-          y={polarToXY(cx, cy, r + 14, ARC_START + ARC_SWEEP).y}
-          textAnchor="middle"
-          fontSize="8"
-          fontFamily="JetBrains Mono, monospace"
-          fill="#918D86"
-        >
+        <text x={polarToXY(cx, cy, r + 14, ARC_START + ARC_SWEEP).x} y={polarToXY(cx, cy, r + 14, ARC_START + ARC_SWEEP).y} textAnchor="middle" fontSize="8" fontFamily="JetBrains Mono, monospace" fill="#A7A59D">
           900
         </text>
 
-        {/* Conformal range text */}
         {conformalLow != null && conformalHigh != null && (
-          <text
-            x={cx}
-            y={cy + 44}
-            textAnchor="middle"
-            fontSize="7.5"
-            fontFamily="JetBrains Mono, monospace"
-            fill="#918D86"
-          >
-            {conformalLow} – {conformalHigh}
+          <text x={cx} y={cy + 42} textAnchor="middle" fontSize="8" fontFamily="JetBrains Mono, monospace" fill="#A7A59D">
+            CI: {conformalLow} &ndash; {conformalHigh}
           </text>
         )}
       </svg>
 
       {label && (
-        <p className="text-xs text-warm-bone/40 uppercase tracking-widest -mt-1">
+        <p className="text-[10px] font-mono text-cockpit-mut uppercase tracking-wider">
           {label}
         </p>
       )}

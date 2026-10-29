@@ -7,21 +7,49 @@ export default {
   theme: {
     extend: {
       colors: {
-        obsidian: "#0B0B0C",
-        surface: "#131316",
-        "surface-elevated": "#1C1C21",
-        "border-subtle": "#222226",
-        "border-hover": "#383840",
-        "warm-bone": "#F5F2EB",
-        "warm-muted": "#918D86",
-        "amber-warm": "#D97736",
-        "amber-glow": "#E89552",
-        "emerald-clean": "#2B825B",
-        "crimson-warn": "#B83E3E"
+        // Core Paper and Vermilion palette (Section 7)
+        paper: "#F4F1EA",
+        "paper-card": "#FBF9F4",
+        "paper-line": "#DDD8CC",
+        ink: "#0E0E0C",
+        "ink-mut": "#6B6A64",
+        vermilion: "#FF5A1F",
+        cobalt: "#2B3BFF",
+        
+        // Cockpit Dark Theme palette
+        "cockpit-bg": "#0E0E0C",
+        "cockpit-card": "#17171A",
+        "cockpit-line": "#2A2A2E",
+        "cockpit-text": "#F4F1EA",
+        "cockpit-mut": "#A7A59D",
+        
+        // Status colors (Strictly state-only, never brand)
+        status: {
+          approved: "#2FBF71",
+          referred: "#F2B134",
+          declined: "#E5484D",
+          info: "#4C8DFF",
+        },
+        
+        // Backwards compatibility mappings
+        obsidian: "#0E0E0C",
+        surface: "#17171A",
+        "surface-elevated": "#222227",
+        "border-subtle": "#2A2A2E",
+        "border-hover": "#3E3E44",
+        "warm-bone": "#F4F1EA",
+        "emerald-clean": "#2FBF71",
+        "amber-warm": "#F2B134",
+        "crimson-warn": "#E5484D",
       },
       fontFamily: {
-        sans: ["Plus Jakarta Sans", "Inter", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["JetBrains Mono", "Geist Mono", "monospace"]
+        display: ['"Bricolage Grotesque"', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-hero': ['clamp(40px, 7vw, 84px)', { lineHeight: '1.05', letterSpacing: '-0.03em' }],
+        'display-section': ['clamp(28px, 4vw, 42px)', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
       }
     },
   },

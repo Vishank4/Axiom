@@ -7,28 +7,23 @@ interface Props {
 
 const featureLabel: Record<string, string> = {
   avg_monthly_balance: "Avg Monthly Balance",
-  income_stability_index: "Income Stability",
-  monthly_obligation_ratio: "Obligation Ratio",
-  balance_volatility: "Balance Volatility",
-  emi_like_regularity: "EMI Regularity",
-  round_trip_transfer_ratio: "Round-Trip Transfers",
+  income_stability_index: "Income Stability Index",
+  monthly_obligation_ratio: "Debt-to-Income Obligation",
+  balance_volatility: "Daily Balance Volatility",
+  emi_like_regularity: "EMI Regularity Score",
+  round_trip_transfer_ratio: "Round-Trip Circular Ratio",
   unusual_hour_txn_count: "Off-Hours Transactions",
-  cash_withdrawal_ratio: "Cash Withdrawal Ratio",
-  max_single_credit: "Max Single Credit",
-  credit_debit_ratio: "Credit/Debit Ratio",
-  balance_trend_slope: "Balance Trend",
-  avg_txn_size: "Avg Transaction Size",
-  txn_frequency: "Transaction Frequency",
-  salary_credit_regularity: "Salary Regularity",
-  large_debit_spike_ratio: "Large Debit Spikes",
+  cash_withdrawal_ratio: "Cash Withdrawal Share",
+  credit_debit_ratio: "Credit / Debit Ratio",
+  salary_credit_regularity: "Salary Arrival Regularity",
   declared_income_discrepancy: "Income Discrepancy",
 };
 
-export default function SHAPWaterfall({ entries, maxVisible = 8 }: Props) {
+export default function SHAPWaterfall({ entries, maxVisible = 6 }: Props) {
   if (!entries || entries.length === 0) {
     return (
-      <div className="rounded-xl border border-border-subtle bg-surface p-5">
-        <p className="text-warm-bone/40 text-sm">No SHAP data available.</p>
+      <div className="rounded-xl border border-cockpit-line bg-cockpit-card p-4">
+        <p className="text-cockpit-mut text-xs">No SHAP attribution data available.</p>
       </div>
     );
   }
@@ -41,36 +36,39 @@ export default function SHAPWaterfall({ entries, maxVisible = 8 }: Props) {
   const maxAbs = Math.max(...sorted.map((e) => Math.abs(e.shap_value)), 0.001);
 
   return (
-    <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-3">
-      <div className="flex items-center justify-between mb-1">
-        <h3 className="text-xs uppercase tracking-widest text-warm-bone/40 font-medium">
-          Feature Attribution
-        </h3>
+    <div className="rounded-xl border border-cockpit-line bg-cockpit-card p-4 space-y-3 shadow-sm">
+      <div className="flex items-center justify-between border-b border-cockpit-line pb-2.5">
+        <div>
+          <h3 className="text-xs font-mono uppercase tracking-wider text-cockpit-mut">
+            Causal SHAP Feature Attribution
+          </h3>
+          <p className="text-[10px] text-cockpit-mut mt-0.5">
+            Marginal log-odds contribution to credit score
+          </p>
+        </div>
         <div className="flex items-center gap-3">
-          <Legend color="#2B825B" label="Improves" />
-          <Legend color="#B83E3E" label="Worsens" />
+          <Legend color="#2FBF71" label="Improves Credit" />
+          <Legend color="#E5484D" label="Worsens Credit" />
         </div>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2 pt-1">
         {sorted.map((entry) => {
           const pct = (Math.abs(entry.shap_value) / maxAbs) * 100;
           const positive = entry.shap_value > 0;
-          // Positive SHAP = pushes toward approval = IMPROVES (green)
-          // Negative SHAP = pushes toward decline = WORSENS (red)
-          const barColor = positive ? "#2B825B" : "#B83E3E";
+          const barColor = positive ? "#2FBF71" : "#E5484D";
           const label =
             featureLabel[entry.feature] ?? entry.feature.replace(/_/g, " ");
 
           return (
-            <div key={entry.feature} className="group">
+            <div key={entry.feature} className="group text-xs">
               <div className="flex items-center gap-2 mb-0.5">
-                <span className="w-40 shrink-0 text-[11px] text-warm-bone/60 truncate group-hover:text-warm-bone/90 transition-colors">
+                <span className="w-36 shrink-0 text-[11px] text-cockpit-text/80 truncate group-hover:text-cockpit-text transition-colors">
                   {label}
                 </span>
 
                 {/* Bar container */}
-                <div className="flex-1 h-5 rounded bg-surface-elevated overflow-hidden relative">
+                <div className="flex-1 h-4 rounded bg-cockpit-bg overflow-hidden relative border border-cockpit-line">
                   <div
                     className="absolute top-0 h-full rounded transition-all duration-500 ease-out"
                     style={{
@@ -79,35 +77,28 @@ export default function SHAPWaterfall({ entries, maxVisible = 8 }: Props) {
                       opacity: 0.85,
                     }}
                   />
-                  {/* Feature value label inside bar */}
-                  <span className="absolute inset-0 flex items-center px-2 text-[10px] font-mono text-white/70">
+                  <span className="absolute inset-0 flex items-center px-1.5 text-[9px] font-mono text-white/90">
                     {entry.feature_value != null
                       ? typeof entry.feature_value === "number"
-                        ? entry.feature_value.toFixed(3)
+                        ? entry.feature_value.toFixed(2)
                         : entry.feature_value
                       : ""}
                   </span>
                 </div>
 
-                {/* SHAP value */}
+                {/* SHAP value delta */}
                 <span
-                  className="w-14 shrink-0 text-right text-[11px] font-mono"
+                  className="w-14 shrink-0 text-right text-[11px] font-mono font-semibold"
                   style={{ color: barColor }}
                 >
                   {entry.shap_value > 0 ? "+" : ""}
-                  {entry.shap_value.toFixed(4)}
+                  {entry.shap_value.toFixed(3)}
                 </span>
               </div>
             </div>
           );
         })}
       </div>
-
-      {entries.length > maxVisible && (
-        <p className="text-[10px] text-warm-bone/30 pt-1">
-          + {entries.length - maxVisible} more features hidden
-        </p>
-      )}
     </div>
   );
 }
@@ -116,11 +107,10 @@ function Legend({ color, label }: { color: string; label: string }) {
   return (
     <div className="flex items-center gap-1.5">
       <span
-        className="inline-block w-2.5 h-2.5 rounded-sm"
-        style={{ backgroundColor: color, opacity: 0.85 }}
+        className="inline-block w-2 h-2 rounded-full"
+        style={{ backgroundColor: color }}
       />
-      <span className="text-[10px] text-warm-bone/40">{label}</span>
+      <span className="text-[10px] font-mono text-cockpit-mut">{label}</span>
     </div>
   );
 }
-

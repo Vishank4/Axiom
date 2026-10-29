@@ -348,11 +348,11 @@ export default function NewApplicationModal({
                   : "border-border-subtle bg-surface-elevated/50 text-warm-bone/60 hover:border-border-subtle/80"
               }`}
             >
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-warm mb-1">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-status-referred mb-1">
                 <Sparkles size={13} />
                 <span>Gig Worker</span>
               </div>
-              <p className="text-[10px] text-warm-bone/40 leading-tight">
+              <p className="text-[10px] text-cockpit-mut leading-tight">
                 Volatile inflow, borderline tier
               </p>
             </button>
@@ -362,15 +362,15 @@ export default function NewApplicationModal({
               onClick={() => handlePresetSelect("tampered_vendor")}
               className={`p-3 rounded-xl border text-left transition-all ${
                 selectedPreset === "tampered_vendor"
-                  ? "border-crimson-warn bg-crimson-warn/10 text-warm-bone"
-                  : "border-border-subtle bg-surface-elevated/50 text-warm-bone/60 hover:border-border-subtle/80"
+                  ? "border-status-declined bg-status-declined/10 text-cockpit-text"
+                  : "border-cockpit-line bg-cockpit-bg text-cockpit-mut hover:border-cockpit-line/80"
               }`}
             >
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-crimson-warn mb-1">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-status-declined mb-1">
                 <ShieldAlert size={13} />
                 <span>Tampered</span>
               </div>
-              <p className="text-[10px] text-warm-bone/40 leading-tight">
+              <p className="text-[10px] text-cockpit-mut leading-tight">
                 Canva export with forged closing
               </p>
             </button>
@@ -380,7 +380,7 @@ export default function NewApplicationModal({
         {/* Input Details */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-warm-bone/70">
+            <label className="text-xs font-medium text-cockpit-text/80">
               Applicant Full Name
             </label>
             <input
@@ -388,13 +388,13 @@ export default function NewApplicationModal({
               value={applicantName}
               onChange={(e) => setApplicantName(e.target.value)}
               required
-              className="w-full rounded-lg bg-surface-elevated border border-border-subtle px-3 py-2 text-xs text-warm-bone focus:outline-none focus:border-amber-warm/60"
+              className="w-full rounded-lg bg-cockpit-bg border border-cockpit-line px-3 py-2 text-xs text-cockpit-text focus:outline-none focus:border-vermilion"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-warm-bone/70">
+              <label className="text-xs font-medium text-cockpit-text/80">
                 Monthly Income (INR)
               </label>
               <input
@@ -402,12 +402,12 @@ export default function NewApplicationModal({
                 value={monthlyIncome}
                 onChange={(e) => setMonthlyIncome(Number(e.target.value))}
                 required
-                className="w-full rounded-lg bg-surface-elevated border border-border-subtle px-3 py-2 text-xs font-mono text-warm-bone focus:outline-none focus:border-amber-warm/60"
+                className="w-full rounded-lg bg-cockpit-bg border border-cockpit-line px-3 py-2 text-xs font-mono text-cockpit-text focus:outline-none focus:border-vermilion"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-warm-bone/70">
+              <label className="text-xs font-medium text-cockpit-text/80">
                 Requested Loan (INR)
               </label>
               <input
@@ -415,17 +415,17 @@ export default function NewApplicationModal({
                 value={requestedAmount}
                 onChange={(e) => setRequestedAmount(Number(e.target.value))}
                 required
-                className="w-full rounded-lg bg-surface-elevated border border-border-subtle px-3 py-2 text-xs font-mono text-warm-bone focus:outline-none focus:border-amber-warm/60"
+                className="w-full rounded-lg bg-cockpit-bg border border-cockpit-line px-3 py-2 text-xs font-mono text-cockpit-text focus:outline-none focus:border-vermilion"
               />
             </div>
           </div>
 
-          <div className="pt-3 border-t border-border-subtle flex items-center justify-end gap-3">
+          <div className="pt-3 border-t border-cockpit-line flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-lg text-xs font-medium text-warm-bone/50 hover:text-warm-bone transition-colors"
+              className="px-4 py-2 rounded-lg text-xs font-medium text-cockpit-mut hover:text-cockpit-text transition-colors"
             >
               Cancel
             </button>
@@ -433,7 +433,7 @@ export default function NewApplicationModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center gap-2 px-5 py-2 rounded-lg bg-amber-warm text-xs font-semibold text-obsidian hover:bg-[#E89552] transition-colors shadow-md disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2 rounded-lg bg-vermilion text-xs font-semibold text-white hover:bg-vermilion/90 transition-colors shadow-md disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>

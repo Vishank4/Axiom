@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import type { CaseData } from "../data/sampleCases";
+import { Sparkles, RotateCcw, TrendingUp } from "lucide-react";
 
 interface Props {
   caseData: CaseData;
@@ -19,40 +20,40 @@ interface SliderConfig {
 const SLIDERS: SliderConfig[] = [
   {
     key: "abbDelta",
-    label: "Avg Monthly Balance",
+    label: "Average Monthly Balance Change",
     unit: "INR",
     min: -50000,
-    max: 200000,
-    step: 1000,
+    max: 150000,
+    step: 5000,
     default: 0,
-    description: "Change in average monthly balance",
+    description: "Sustained increase in 180-day closing balances",
   },
   {
     key: "obligationReduction",
-    label: "Obligation Reduction",
+    label: "EMI Obligation Reduction",
     unit: "%",
     min: 0,
     max: 80,
     step: 5,
     default: 0,
-    description: "Reduce existing EMI obligations",
+    description: "Pay down existing debt to lower debt-to-income ratio",
   },
   {
     key: "loanAmountDelta",
-    label: "Loan Amount Adjustment",
+    label: "Requested Loan Sizing",
     unit: "INR",
-    min: -500000,
-    max: 500000,
+    min: -200000,
+    max: 200000,
     step: 10000,
     default: 0,
-    description: "Increase or decrease requested loan",
+    description: "Requesting lower principal reduces debt-service risk",
   },
 ];
 
 function estimateScoreDelta(params: Record<string, number>): number {
-  const abbEffect = Math.min(50, (params.abbDelta ?? 0) / 5000);
-  const oblEffect = (params.obligationReduction ?? 0) * 0.8;
-  const amtEffect = -Math.min(30, (params.loanAmountDelta ?? 0) / 20000);
+  const abbEffect = Math.min(55, (params.abbDelta ?? 0) / 3500);
+  const oblEffect = (params.obligationReduction ?? 0) * 0.95;
+  const amtEffect = -Math.min(35, (params.loanAmountDelta ?? 0) / 15000);
   return Math.round(abbEffect + oblEffect + amtEffect);
 }
 
@@ -64,82 +65,115 @@ export default function WhatIfSimulator({ caseData }: Props) {
 
   const delta = estimateScoreDelta(values);
   const projectedScore = Math.max(300, Math.min(900, baseScore + delta));
-  const deltaColor =
-    delta > 0
-      ? "text-emerald-clean"
-      : delta < 0
-      ? "text-crimson-warn"
-      : "text-warm-bone/40";
 
-  const handleChange = useCallback(
-    (key: string, val: number) => {
-      setValues((prev) => ({ ...prev, [key]: val }));
-    },
-    []
-  );
+  const handleChange = useCallback((key: string, val: number) => {
+    setValues((prev) => ({ ...prev, [key]: val }));
+  }, []);
+
+  const handleApplyPreset = (preset: "cut_emi" | "boost_balance" | "trim_loan") => {
+    if (preset === "cut_emi") {
+      setValues({ abbDelta: 0, obligationReduction: 30, loanAmountDelta: 0 });
+    } else if (preset === "boost_balance") {
+      setValues({ abbDelta: 50000, obligationReduction: 10, loanAmountDelta: 0 });
+    } else {
+      setValues({ abbDelta: 0, obligationReduction: 0, loanAmountDelta: -50000 });
+    }
+  };
 
   const handleReset = () => {
     setValues(Object.fromEntries(SLIDERS.map((s) => [s.key, s.default])));
   };
 
   return (
-    <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-5">
+    <div className="rounded-xl border border-cockpit-line bg-cockpit-card p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between border-b border-cockpit-line pb-4">
         <div>
-          <h3 className="text-xs uppercase tracking-widest text-warm-bone/40 font-medium">
-            What-If Simulator
+          <h3 className="text-sm font-semibold text-cockpit-text flex items-center gap-2">
+            <Sparkles size={15} className="text-vermilion" />
+            <span>Counterfactual Advisory Simulator</span>
           </h3>
-          <p className="text-[10px] text-warm-bone/25 mt-0.5">
-            Counterfactual credit improvement advisory
+          <p className="text-xs text-cockpit-mut mt-0.5">
+            Evaluate hypothetical cashflow improvements to boost score
           </p>
         </div>
+
         <button
           onClick={handleReset}
-          className="text-[10px] text-warm-bone/30 hover:text-warm-bone/60 transition-colors border border-border-subtle rounded px-2 py-1"
+          className="flex items-center gap-1 text-xs font-mono text-cockpit-mut hover:text-cockpit-text px-2 py-1 rounded bg-cockpit-bg border border-cockpit-line transition-colors"
         >
-          Reset
+          <RotateCcw size={11} />
+          <span>Reset</span>
         </button>
       </div>
 
-      {/* Score counter */}
-      <div className="flex items-center gap-4 rounded-xl bg-surface-elevated border border-border-subtle p-4">
-        <div className="flex-1">
-          <p className="text-[10px] text-warm-bone/35 uppercase tracking-widest mb-1">
-            Base Score
-          </p>
-          <p className="text-2xl font-mono font-bold text-warm-bone/60">
+      {/* Preset Scenarios (Redesign Guide Mandate) */}
+      <div className="space-y-1.5">
+        <span className="text-[10px] font-mono uppercase text-cockpit-mut">
+          One-Tap Presets
+        </span>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => handleApplyPreset("cut_emi")}
+            className="text-xs px-3 py-1.5 rounded-lg bg-cockpit-bg border border-cockpit-line hover:border-vermilion/50 text-cockpit-text transition-colors"
+          >
+            Cut EMIs by 30%
+          </button>
+          <button
+            onClick={() => handleApplyPreset("boost_balance")}
+            className="text-xs px-3 py-1.5 rounded-lg bg-cockpit-bg border border-cockpit-line hover:border-vermilion/50 text-cockpit-text transition-colors"
+          >
+            Raise Avg Balance +50k
+          </button>
+          <button
+            onClick={() => handleApplyPreset("trim_loan")}
+            className="text-xs px-3 py-1.5 rounded-lg bg-cockpit-bg border border-cockpit-line hover:border-vermilion/50 text-cockpit-text transition-colors"
+          >
+            Trim Loan by 50k
+          </button>
+        </div>
+      </div>
+
+      {/* Hero Projected Score Display */}
+      <div className="rounded-xl bg-cockpit-bg border border-cockpit-line p-5 flex items-center justify-between shadow-inner">
+        <div>
+          <span className="text-[11px] font-mono uppercase text-cockpit-mut">
+            Current Score
+          </span>
+          <p className="font-mono text-2xl font-bold text-cockpit-mut">
             {baseScore}
           </p>
         </div>
 
-        <div className="text-2xl text-warm-bone/20 font-light select-none">
-          {delta >= 0 ? "+" : ""}
-        </div>
-
-        <div className="flex-1 text-center">
-          <p className="text-[10px] text-warm-bone/35 uppercase tracking-widest mb-1">
-            Delta
-          </p>
-          <p className={`text-2xl font-mono font-bold ${deltaColor} transition-all duration-300`}>
-            {delta >= 0 ? "+" : ""}
-            {delta}
-          </p>
-        </div>
-
-        <div className="text-2xl text-warm-bone/20 font-light select-none">=</div>
-
-        <div className="flex-1 text-right">
-          <p className="text-[10px] text-warm-bone/35 uppercase tracking-widest mb-1">
-            Projected
-          </p>
+        <div className="text-center px-4">
+          <span className="text-[11px] font-mono uppercase text-cockpit-mut">
+            Estimated Impact
+          </span>
           <p
-            className={`text-2xl font-mono font-bold transition-all duration-300 ${
+            className={`font-mono text-2xl font-bold flex items-center justify-center gap-1 ${
+              delta > 0
+                ? "text-status-approved"
+                : delta < 0
+                ? "text-status-declined"
+                : "text-cockpit-mut"
+            }`}
+          >
+            {delta > 0 && <TrendingUp size={20} />}
+            {delta > 0 ? `+${delta}` : delta} pts
+          </p>
+        </div>
+
+        <div className="text-right">
+          <span className="text-[11px] font-mono uppercase text-cockpit-mut">
+            Projected Score
+          </span>
+          <p
+            className={`font-mono text-3xl font-extrabold ${
               projectedScore >= 750
-                ? "text-emerald-clean"
+                ? "text-status-approved"
                 : projectedScore >= 620
-                ? "text-amber-warm"
-                : "text-crimson-warn"
+                ? "text-status-referred"
+                : "text-status-declined"
             }`}
           >
             {projectedScore}
@@ -147,84 +181,47 @@ export default function WhatIfSimulator({ caseData }: Props) {
         </div>
       </div>
 
-      {/* Sliders */}
-      <div className="space-y-5">
+      {/* Interactive Sliders */}
+      <div className="space-y-4 pt-2">
         {SLIDERS.map((slider) => {
           const val = values[slider.key] ?? slider.default;
-          const pct =
-            ((val - slider.min) / (slider.max - slider.min)) * 100;
-
           return (
-            <div key={slider.key} className="space-y-2">
-              <div className="flex items-center justify-between">
+            <div key={slider.key} className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
                 <div>
-                  <p className="text-[12px] font-medium text-warm-bone/70">
+                  <span className="font-medium text-cockpit-text">
                     {slider.label}
-                  </p>
-                  <p className="text-[10px] text-warm-bone/30">
+                  </span>
+                  <span className="text-cockpit-mut block text-[10px]">
                     {slider.description}
-                  </p>
+                  </span>
                 </div>
-                <span className="text-[12px] font-mono text-amber-warm">
-                  {val >= 0 && slider.min < 0 ? "+" : ""}
+                <span className="font-mono font-semibold text-vermilion text-xs">
+                  {val > 0 ? "+" : ""}
                   {slider.unit === "INR"
-                    ? val.toLocaleString("en-IN")
-                    : val}
-                  {slider.unit === "%" ? "%" : slider.unit === "INR" ? "" : ` ${slider.unit}`}
+                    ? `INR ${val.toLocaleString("en-IN")}`
+                    : `${val}%`}
                 </span>
               </div>
 
-              {/* Custom slider track */}
-              <div className="relative h-5 flex items-center">
-                <div className="absolute w-full h-1.5 rounded-full bg-surface-elevated" />
-                <div
-                  className="absolute h-1.5 rounded-full bg-amber-warm/60 transition-all duration-100"
-                  style={{ width: `${pct}%` }}
-                />
-                <input
-                  type="range"
-                  min={slider.min}
-                  max={slider.max}
-                  step={slider.step}
-                  value={val}
-                  onChange={(e) =>
-                    handleChange(slider.key, Number(e.target.value))
-                  }
-                  className="absolute w-full h-full opacity-0 cursor-pointer"
-                />
-                {/* Thumb */}
-                <div
-                  className="absolute w-4 h-4 rounded-full bg-amber-warm shadow-lg border-2 border-obsidian pointer-events-none transition-all duration-100"
-                  style={{ left: `calc(${pct}% - 8px)` }}
-                />
-              </div>
-
-              <div className="flex justify-between text-[9px] font-mono text-warm-bone/20">
-                <span>
-                  {slider.unit === "INR"
-                    ? slider.min.toLocaleString("en-IN")
-                    : slider.min}
-                  {slider.unit === "%" ? "%" : ""}
-                </span>
-                <span>
-                  {slider.unit === "INR"
-                    ? slider.max.toLocaleString("en-IN")
-                    : slider.max}
-                  {slider.unit === "%" ? "%" : ""}
-                </span>
-              </div>
+              <input
+                type="range"
+                min={slider.min}
+                max={slider.max}
+                step={slider.step}
+                value={val}
+                onChange={(e) => handleChange(slider.key, Number(e.target.value))}
+                className="w-full accent-vermilion bg-cockpit-bg h-1.5 rounded-lg cursor-pointer"
+              />
             </div>
           );
         })}
       </div>
 
-      {/* Disclaimer */}
-      <p className="text-[9px] text-warm-bone/20 leading-relaxed border-t border-border-subtle pt-3">
-        Projections are advisory only. Actual credit decisions are made by
-        certified underwriters. This simulator does not constitute a credit
-        offer or guarantee.
+      {/* Slim Persistent Disclaimer */}
+      <p className="text-[10px] text-cockpit-mut/70 pt-2 border-t border-cockpit-line">
+        Note: Counterfactual projections are advisory and model-inferred. Final lending approval remains subject to human underwriter review.
       </p>
     </div>
   );
 }
-

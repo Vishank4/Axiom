@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { DocumentField } from "../data/sampleCases";
-import { FileText, ZoomIn, ZoomOut } from "lucide-react";
+import { FileText, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 
 interface Props {
   documentType: string;
@@ -9,28 +9,30 @@ interface Props {
   tampered?: boolean;
 }
 
-// Mock page aspect ratio — simulates an A4 PDF page
 const PAGE_W = 595;
 const PAGE_H = 842;
 
 const fieldStatusColors: Record<
   DocumentField["status"],
-  { border: string; bg: string; label: string }
+  { border: string; bg: string; stroke: string; label: string }
 > = {
   VERIFIED: {
-    border: "border-emerald-clean",
-    bg: "rgba(43,130,91,0.12)",
-    label: "text-emerald-clean",
+    border: "border-status-approved",
+    bg: "rgba(47, 191, 113, 0.15)",
+    stroke: "#2FBF71",
+    label: "text-status-approved",
   },
   ANOMALOUS: {
-    border: "border-crimson-warn",
-    bg: "rgba(184,62,62,0.12)",
-    label: "text-crimson-warn",
+    border: "border-status-declined",
+    bg: "rgba(229, 72, 77, 0.18)",
+    stroke: "#E5484D",
+    label: "text-status-declined",
   },
   UNRESOLVED: {
-    border: "border-amber-warm",
-    bg: "rgba(217,119,54,0.12)",
-    label: "text-amber-warm",
+    border: "border-status-referred",
+    bg: "rgba(242, 177, 52, 0.15)",
+    stroke: "#F2B134",
+    label: "text-status-referred",
   },
 };
 
@@ -43,133 +45,144 @@ export default function DocumentViewer({
   const [hoveredField, setHoveredField] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1.0);
 
-  const scaledW = PAGE_W * zoom;
-  const scaledH = PAGE_H * zoom;
-
   return (
-    <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-3">
-      {/* Toolbar */}
-      <div className="flex items-center justify-between">
+    <div className="rounded-xl border border-cockpit-line bg-cockpit-card p-4 space-y-3 shadow-sm">
+      {/* Viewport Toolbar */}
+      <div className="flex items-center justify-between border-b border-cockpit-line pb-3">
         <div className="flex items-center gap-2">
-          <FileText size={14} className="text-warm-bone/40" />
-          <span className="text-xs text-warm-bone/50">{documentType}</span>
-          <span className="text-[10px] font-mono text-warm-bone/25">{documentId}</span>
+          <FileText size={14} className="text-cockpit-mut" />
+          <span className="text-xs font-semibold text-cockpit-text">{documentType.replace(/_/g, " ")}</span>
+          <span className="text-[10px] font-mono text-cockpit-mut">{documentId}</span>
         </div>
 
         <div className="flex items-center gap-2">
-          {tampered && (
-            <span className="rounded border border-crimson-warn/30 bg-crimson-warn/10 px-2 py-0.5 text-[10px] font-medium text-crimson-warn">
-              TAMPERED
+          {tampered ? (
+            <span className="rounded border border-status-declined/40 bg-status-declined/15 px-2 py-0.5 text-[10px] font-mono font-semibold text-status-declined">
+              TAMPERED FILE
+            </span>
+          ) : (
+            <span className="rounded border border-status-approved/40 bg-status-approved/15 px-2 py-0.5 text-[10px] font-mono font-semibold text-status-approved">
+              AUTHENTIC METADATA
             </span>
           )}
-          <button
-            onClick={() => setZoom((z) => Math.max(0.5, z - 0.1))}
-            className="p-1 rounded hover:bg-surface-elevated text-warm-bone/40 hover:text-warm-bone/70 transition-colors"
-          >
-            <ZoomOut size={13} />
-          </button>
-          <span className="text-[10px] font-mono text-warm-bone/30 w-8 text-center">
-            {Math.round(zoom * 100)}%
-          </span>
-          <button
-            onClick={() => setZoom((z) => Math.min(2.0, z + 0.1))}
-            className="p-1 rounded hover:bg-surface-elevated text-warm-bone/40 hover:text-warm-bone/70 transition-colors"
-          >
-            <ZoomIn size={13} />
-          </button>
+
+          <div className="flex items-center gap-1 bg-cockpit-bg rounded border border-cockpit-line px-1">
+            <button
+              onClick={() => setZoom((z) => Math.max(0.7, z - 0.1))}
+              className="p-1 rounded text-cockpit-mut hover:text-cockpit-text transition-colors"
+              title="Zoom out"
+            >
+              <ZoomOut size={12} />
+            </button>
+            <span className="text-[10px] font-mono text-cockpit-mut w-7 text-center">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              onClick={() => setZoom((z) => Math.min(1.5, z + 0.1))}
+              className="p-1 rounded text-cockpit-mut hover:text-cockpit-text transition-colors"
+              title="Zoom in"
+            >
+              <ZoomIn size={12} />
+            </button>
+            <button
+              onClick={() => setZoom(1.0)}
+              className="p-1 rounded text-cockpit-mut hover:text-cockpit-text transition-colors"
+              title="Reset fit"
+            >
+              <Maximize2 size={12} />
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Page viewport */}
-      <div className="overflow-auto rounded-lg border border-border-subtle bg-[#1A1917] max-h-[480px]">
+      {/* SVG Document Viewport - Fit-to-width */}
+      <div className="overflow-auto rounded-lg border border-cockpit-line bg-[#111113] max-h-[380px] p-2 dark-scroll">
         <div
-          className="relative mx-auto"
-          style={{ width: scaledW, height: scaledH, minWidth: scaledW }}
+          className="relative mx-auto transition-transform duration-200"
+          style={{
+            width: `${PAGE_W * zoom}px`,
+            maxWidth: "100%",
+          }}
         >
-          {/* Simulated page content — ruled lines */}
           <svg
-            width={scaledW}
-            height={scaledH}
-            className="absolute inset-0"
+            viewBox={`0 0 ${PAGE_W} ${PAGE_H}`}
+            className="w-full h-auto rounded shadow-md"
             xmlns="http://www.w3.org/2000/svg"
           >
-            {/* Page background */}
-            <rect width="100%" height="100%" fill="#F5F2EB" rx="2" />
+            {/* Paper sheet */}
+            <rect width="100%" height="100%" fill="#FBF9F4" rx="3" />
 
-            {/* Header block */}
-            <rect x={30 * zoom} y={30 * zoom} width={535 * zoom} height={60 * zoom} fill="#E8E4DC" rx={4 * zoom} />
+            {/* Header banner */}
+            <rect x="25" y="25" width="545" height="55" fill="#EAE5DB" rx="3" />
             <text
-              x={297 * zoom}
-              y={67 * zoom}
+              x="297"
+              y="58"
               textAnchor="middle"
-              fontSize={16 * zoom}
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="600"
-              fill="#3A3630"
+              fontSize="14"
+              fontFamily="Inter, sans-serif"
+              fontWeight="700"
+              fill="#22211E"
             >
-              {documentType.replace(/_/g, " ")}
+              {documentType.replace(/_/g, " ")} &mdash; VERIFIED TRANSACTION LEDGER
             </text>
 
-            {/* Ruled lines simulating content */}
-            {Array.from({ length: 22 }, (_, i) => (
-              <line
-                key={i}
-                x1={30 * zoom}
-                y1={(120 + i * 30) * zoom}
-                x2={565 * zoom}
-                y2={(120 + i * 30) * zoom}
-                stroke="#D8D4CC"
-                strokeWidth={zoom}
-              />
+            {/* Simulated statement transaction lines */}
+            {Array.from({ length: 20 }, (_, i) => (
+              <g key={i}>
+                <line
+                  x1="30"
+                  y1={110 + i * 32}
+                  x2="565"
+                  y2={110 + i * 32}
+                  stroke="#E2DDD4"
+                  strokeWidth="1"
+                />
+                <circle cx="40" cy={110 + i * 32 - 10} r="2" fill="#C4BFB4" />
+                <rect x="52" y={110 + i * 32 - 14} width="120" height="7" fill="#EAE5DB" rx="2" />
+                <rect x="440" y={110 + i * 32 - 14} width="110" height="7" fill="#EAE5DB" rx="2" />
+              </g>
             ))}
 
-            {/* Field bounding boxes */}
+            {/* Bounding box overlays */}
             {fields.map((field) => {
               const cfg =
                 fieldStatusColors[field.status] ?? fieldStatusColors.UNRESOLVED;
               const isHovered = hoveredField === field.fieldId;
-              const x = field.bbox.x * zoom;
-              const y = field.bbox.y * zoom;
-              const w = field.bbox.w * zoom;
-              const h = field.bbox.h * zoom;
 
               return (
-                <g key={field.fieldId}>
+                <g
+                  key={field.fieldId}
+                  className="cursor-pointer transition-all duration-150"
+                  onMouseEnter={() => setHoveredField(field.fieldId)}
+                  onMouseLeave={() => setHoveredField(null)}
+                >
                   <rect
-                    x={x}
-                    y={y}
-                    width={w}
-                    height={h}
-                    fill={cfg.bg}
-                    stroke={
-                      field.status === "VERIFIED"
-                        ? "#2B825B"
-                        : field.status === "ANOMALOUS"
-                        ? "#B83E3E"
-                        : "#D97736"
-                    }
-                    strokeWidth={isHovered ? 2 * zoom : zoom}
-                    rx={2 * zoom}
-                    className="cursor-pointer transition-all duration-150"
-                    onMouseEnter={() => setHoveredField(field.fieldId)}
-                    onMouseLeave={() => setHoveredField(null)}
-                    opacity={isHovered ? 1 : 0.7}
+                    x={field.bbox.x}
+                    y={field.bbox.y}
+                    width={field.bbox.w}
+                    height={field.bbox.h}
+                    fill={isHovered ? cfg.bg : "rgba(0,0,0,0.03)"}
+                    stroke={cfg.stroke}
+                    strokeWidth={isHovered ? 2.5 : 1.2}
+                    strokeDasharray={isHovered ? "none" : "3,2"}
+                    rx={2}
+                    className="transition-all duration-150"
                   />
-
-                  {/* Field label */}
+                  <rect
+                    x={field.bbox.x}
+                    y={Math.max(10, field.bbox.y - 12)}
+                    width={field.label.length * 6 + 8}
+                    height="11"
+                    fill={cfg.stroke}
+                    rx="2"
+                  />
                   <text
-                    x={x + 3 * zoom}
-                    y={y + 10 * zoom}
-                    fontSize={7 * zoom}
-                    fontFamily="JetBrains Mono, monospace"
-                    fill={
-                      field.status === "VERIFIED"
-                        ? "#2B825B"
-                        : field.status === "ANOMALOUS"
-                        ? "#B83E3E"
-                        : "#D97736"
-                    }
-                    opacity={0.9}
+                    x={field.bbox.x + 4}
+                    y={Math.max(10, field.bbox.y - 3)}
+                    fontSize="7.5"
+                    fontFamily="Inter, sans-serif"
+                    fontWeight="600"
+                    fill="#FFFFFF"
                   >
                     {field.label}
                   </text>
@@ -180,55 +193,57 @@ export default function DocumentViewer({
         </div>
       </div>
 
-      {/* Field table — syncs with hover */}
-      <div className="rounded-lg border border-border-subtle overflow-hidden">
-        <table className="w-full text-left">
-          <thead>
-            <tr className="bg-surface-elevated border-b border-border-subtle">
-              <th className="px-3 py-2 text-[9px] uppercase tracking-widest text-warm-bone/30 font-medium">
-                Field
-              </th>
-              <th className="px-3 py-2 text-[9px] uppercase tracking-widest text-warm-bone/30 font-medium text-right">
-                Extracted Value
-              </th>
-              <th className="px-3 py-2 text-[9px] uppercase tracking-widest text-warm-bone/30 font-medium text-center">
-                Status
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border-subtle">
-            {fields.map((field) => {
-              const cfg =
-                fieldStatusColors[field.status] ?? fieldStatusColors.UNRESOLVED;
-              const isHovered = hoveredField === field.fieldId;
+      {/* Extracted Fields Table with Bidirectional Cross-Highlight */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-[11px] font-mono text-cockpit-mut px-1">
+          <span>EXTRACTED LEDGER FIELDS</span>
+          <span>HOVER ROW TO LOCATE BBOX</span>
+        </div>
 
-              return (
-                <tr
-                  key={field.fieldId}
-                  className={`cursor-default transition-colors duration-100 ${
-                    isHovered ? "bg-surface-elevated" : "hover:bg-surface-elevated/40"
-                  }`}
-                  onMouseEnter={() => setHoveredField(field.fieldId)}
-                  onMouseLeave={() => setHoveredField(null)}
-                >
-                  <td className="px-3 py-2 text-[11px] text-warm-bone/55">
-                    {field.label}
-                  </td>
-                  <td className="px-3 py-2 text-right text-[11px] font-mono text-warm-bone/70">
-                    {field.value}
-                  </td>
-                  <td className="px-3 py-2 text-center">
-                    <span className={`text-[9px] font-medium ${cfg.label}`}>
-                      {field.status}
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="rounded-lg border border-cockpit-line overflow-hidden bg-cockpit-bg">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-cockpit-line bg-[#141416] text-[10px] font-mono text-cockpit-mut uppercase tracking-wider">
+                <th className="px-3 py-1.5">Field</th>
+                <th className="px-3 py-1.5 text-right">Extracted Value</th>
+                <th className="px-3 py-1.5 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-cockpit-line">
+              {fields.map((field) => {
+                const cfg =
+                  fieldStatusColors[field.status] ?? fieldStatusColors.UNRESOLVED;
+                const isHovered = hoveredField === field.fieldId;
+
+                return (
+                  <tr
+                    key={field.fieldId}
+                    className={`cursor-pointer transition-colors duration-100 ${
+                      isHovered
+                        ? "bg-cockpit-card text-cockpit-text border-l-2 border-l-vermilion"
+                        : "hover:bg-cockpit-card/60 text-cockpit-text/80"
+                    }`}
+                    onMouseEnter={() => setHoveredField(field.fieldId)}
+                    onMouseLeave={() => setHoveredField(null)}
+                  >
+                    <td className="px-3 py-2 font-medium">
+                      {field.label}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono text-cockpit-text">
+                      {field.value}
+                    </td>
+                    <td className="px-3 py-2 text-center">
+                      <span className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border border-current/30 ${cfg.label}`}>
+                        {field.status}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
 }
-
