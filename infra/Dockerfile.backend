@@ -1,0 +1,45 @@
+# syntax=docker/dockerfile:1.4
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies (including OpenCV and font dependencies for reportlab/forensics)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy pyproject.toml and requirements
+COPY pyproject.toml .
+
+# Install python dependencies
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir \
+    "fastapi>=0.110.0" \
+    "uvicorn[standard]>=0.28.0" \
+    "pydantic>=2.6.0" \
+    "lightgbm>=4.3.0" \
+    "shap>=0.45.0" \
+    "fairlearn>=0.10.0" \
+    "scikit-learn>=1.4.0" \
+    "scipy>=1.12.0" \
+    "pandas>=2.2.0" \
+    "numpy>=1.26.0" \
+    "opencv-python-headless>=4.9.0" \
+    "reportlab>=4.1.0" \
+    "langgraph>=0.0.30" \
+    "langchain-core>=0.1.30"
+
+# Copy project code and trained models
+COPY data ./data
+COPY services ./services
+COPY evaluation ./evaluation
+
+EXPOSE 8000
+
+ENV PYTHONPATH=/app \
+    PORT=8000
+
+CMD ["uvicorn", "services.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
