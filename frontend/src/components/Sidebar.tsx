@@ -1,10 +1,12 @@
 import type { CaseData } from "../data/sampleCases";
-import { Clock, CheckCircle, XCircle, AlertTriangle, Users } from "lucide-react";
+import { Clock, CheckCircle, XCircle, AlertTriangle, Users, Plus, Home } from "lucide-react";
 
 interface Props {
   cases: CaseData[];
   selectedId: string;
   onSelect: (id: string) => void;
+  onOpenNewCaseModal?: () => void;
+  onGoHome?: () => void;
 }
 
 const statusConfig = {
@@ -53,11 +55,17 @@ const employmentShort: Record<string, string> = {
   AGRICULTURALIST: "AGR",
 };
 
-export default function Sidebar({ cases, selectedId, onSelect }: Props) {
+export default function Sidebar({
+  cases,
+  selectedId,
+  onSelect,
+  onOpenNewCaseModal,
+  onGoHome,
+}: Props) {
   return (
     <aside className="w-64 shrink-0 flex flex-col h-full border-r border-border-subtle bg-surface overflow-hidden">
-      {/* Logo / Brand */}
-      <div className="px-4 py-5 border-b border-border-subtle">
+      {/* Logo / Brand & Home toggle */}
+      <div className="px-4 py-4 border-b border-border-subtle flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-amber-warm/20 border border-amber-warm/30 flex items-center justify-center">
             <span className="text-amber-warm text-xs font-bold font-mono">U</span>
@@ -67,23 +75,43 @@ export default function Sidebar({ cases, selectedId, onSelect }: Props) {
               UnderwriterOS
             </p>
             <p className="text-[9px] text-warm-bone/30 leading-tight">
-              Agentic Credit Platform
+              Agentic Platform
             </p>
           </div>
         </div>
+
+        {onGoHome && (
+          <button
+            onClick={onGoHome}
+            title="Return to Platform Overview"
+            className="p-1.5 rounded-lg border border-border-subtle bg-surface-elevated/70 text-warm-bone/50 hover:text-warm-bone hover:border-border-subtle/80 transition-colors"
+          >
+            <Home size={13} />
+          </button>
+        )}
       </div>
 
-      {/* Queue header */}
+      {/* Queue header with New Case trigger */}
       <div className="px-4 py-3 border-b border-border-subtle flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <Users size={11} className="text-warm-bone/30" />
           <span className="text-[10px] uppercase tracking-widest text-warm-bone/30 font-medium">
             Case Queue
           </span>
+          <span className="rounded-full bg-amber-warm/15 border border-amber-warm/20 text-amber-warm text-[9px] font-mono px-1.5 py-0.5 ml-1">
+            {cases.length}
+          </span>
         </div>
-        <span className="rounded-full bg-amber-warm/15 border border-amber-warm/20 text-amber-warm text-[9px] font-mono px-1.5 py-0.5">
-          {cases.length}
-        </span>
+
+        {onOpenNewCaseModal && (
+          <button
+            onClick={onOpenNewCaseModal}
+            className="flex items-center gap-1 text-[10px] font-medium text-amber-warm hover:text-[#E89552] transition-colors py-0.5 px-1.5 rounded bg-amber-warm/10 border border-amber-warm/25"
+          >
+            <Plus size={11} />
+            <span>Ingest</span>
+          </button>
+        )}
       </div>
 
       {/* Case list */}
@@ -161,4 +189,3 @@ export default function Sidebar({ cases, selectedId, onSelect }: Props) {
     </aside>
   );
 }
-

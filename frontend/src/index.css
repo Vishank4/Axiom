@@ -50,3 +50,26 @@ body {
 .hairline-border-hover:hover {
   border-color: #383840;
 }
+
+@keyframes marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 30s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+.glow-amber-subtle {
+  box-shadow: 0 0 25px -5px rgba(217, 119, 54, 0.15);
+}
+
+.glow-amber-strong {
+  box-shadow: 0 0 35px -5px rgba(217, 119, 54, 0.35);
+}
