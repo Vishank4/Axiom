@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import type { SHAPEntry } from "../data/sampleCases";
 
 interface Props {
   entries: SHAPEntry[];
   maxVisible?: number;
+  decodeMode?: boolean;
 }
 
 const featureLabel: Record<string, string> = {
@@ -17,9 +19,33 @@ const featureLabel: Record<string, string> = {
   credit_debit_ratio: "Credit / Debit Ratio",
   salary_credit_regularity: "Salary Arrival Regularity",
   declared_income_discrepancy: "Income Discrepancy",
+  turnover_coverage_ratio: "Turnover Coverage Ratio",
 };
 
-export default function SHAPWaterfall({ entries, maxVisible = 6 }: Props) {
+const plainFeatureLabel: Record<string, string> = {
+  avg_monthly_balance: "Average Cash Kept in Bank",
+  income_stability_index: "How Steady Monthly Pay Is",
+  monthly_obligation_ratio: "Monthly Loan EMI vs Income",
+  balance_volatility: "Day-to-Day Balance Swings",
+  emi_like_regularity: "On-Time Recurring Payments",
+  round_trip_transfer_ratio: "Back-and-Forth Fake Transfers",
+  unusual_hour_txn_count: "Late-Night Transfers",
+  cash_withdrawal_ratio: "Cash Withdrawal Share",
+  credit_debit_ratio: "Money In vs Money Out",
+  salary_credit_regularity: "Consistent Payday Timing",
+  declared_income_discrepancy: "Stated vs Actual Income Gap",
+  turnover_coverage_ratio: "Verified Inflow vs Loan Size",
+};
+
+export default function SHAPWaterfall({ entries, maxVisible = 6, decodeMode = false }: Props) {
+  const [barsReady, setBarsReady] = useState(false);
+
+  useEffect(() => {
+    setBarsReady(false);
+    const id = requestAnimationFrame(() => setBarsReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [entries]);
+
   if (!entries || entries.length === 0) {
     return (
       <div className="rounded-xl border border-cockpit-line bg-cockpit-card p-4">
@@ -40,10 +66,12 @@ export default function SHAPWaterfall({ entries, maxVisible = 6 }: Props) {
       <div className="flex items-center justify-between border-b border-cockpit-line pb-2.5">
         <div>
           <h3 className="text-xs font-mono uppercase tracking-wider text-cockpit-mut">
-            Causal SHAP Feature Attribution
+            {decodeMode ? "What Helped vs. Hurt the Score" : "Causal SHAP Feature Attribution"}
           </h3>
           <p className="text-[10px] text-cockpit-mut mt-0.5">
-            Marginal log-odds contribution to credit score
+            {decodeMode
+              ? "Plain English: green bars raise the score, red bars lower it"
+              : "Marginal log-odds contribution to credit score"}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -57,8 +85,9 @@ export default function SHAPWaterfall({ entries, maxVisible = 6 }: Props) {
           const pct = (Math.abs(entry.shap_value) / maxAbs) * 100;
           const positive = entry.shap_value > 0;
           const barColor = positive ? "#2FBF71" : "#E5484D";
-          const label =
-            featureLabel[entry.feature] ?? entry.feature.replace(/_/g, " ");
+          const label = decodeMode
+            ? (plainFeatureLabel[entry.feature] ?? featureLabel[entry.feature] ?? entry.feature.replace(/_/g, " "))
+            : (featureLabel[entry.feature] ?? entry.feature.replace(/_/g, " "));
 
           return (
             <div key={entry.feature} className="group text-xs">
@@ -72,7 +101,7 @@ export default function SHAPWaterfall({ entries, maxVisible = 6 }: Props) {
                   <div
                     className="absolute top-0 h-full rounded transition-all duration-500 ease-out"
                     style={{
-                      width: `${pct}%`,
+                      width: barsReady ? `${pct}%` : "0%",
                       backgroundColor: barColor,
                       opacity: 0.85,
                     }}

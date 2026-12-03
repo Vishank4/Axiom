@@ -75,33 +75,33 @@ export default function Sidebar({
         isExpanded ? "w-64" : "w-16"
       }`}
     >
-      {/* Top Brand Header */}
+      {/* Top Brand Header — click to return to AXIOM. Home */}
       <div className="h-14 border-b border-cockpit-line flex items-center justify-between px-3">
-        {isExpanded ? (
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-md bg-paper text-ink flex items-center justify-center font-display font-extrabold text-xs shrink-0">
-              U
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-cockpit-text truncate font-display">
-                UnderwriterOS
+        <button
+          onClick={onGoHome}
+          title="Return to AXIOM. Home"
+          className={`flex items-center gap-2.5 min-w-0 group ${isExpanded ? "" : "mx-auto"}`}
+        >
+          <div className="w-8 h-8 border border-vermilion/80 bg-[#050505] text-[#F0F0F0] flex items-center justify-center font-display font-bold text-xs shrink-0 group-hover:bg-vermilion group-hover:text-[#050505] transition-colors">
+            A<span className="text-vermilion group-hover:text-[#050505]">.</span>
+          </div>
+          {isExpanded && (
+            <div className="min-w-0 text-left">
+              <p className="text-xs font-bold text-cockpit-text truncate font-display tracking-wider uppercase group-hover:text-vermilion transition-colors">
+                AXIOM<span className="text-vermilion">.</span>
               </p>
               <p className="text-[10px] font-mono text-cockpit-mut truncate">
-                Case Queue ({cases.length})
+                Home &bull; Queue ({cases.length})
               </p>
             </div>
-          </div>
-        ) : (
-          <div className="w-8 h-8 rounded-md bg-paper text-ink flex items-center justify-center font-display font-extrabold text-xs mx-auto">
-            U
-          </div>
-        )}
+          )}
+        </button>
 
         {isExpanded && onGoHome && (
           <button
             onClick={onGoHome}
-            title="Return to Landing Page"
-            className="p-1 rounded-md text-cockpit-mut hover:text-cockpit-text transition-colors"
+            title="Return to AXIOM. Home"
+            className="p-1 text-cockpit-mut hover:text-vermilion transition-colors"
           >
             <Home size={14} />
           </button>

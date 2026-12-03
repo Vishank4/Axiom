@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import type { WorkflowNode } from "../data/sampleCases";
-import { Activity } from "lucide-react";
+import { Activity, ChevronDown, ChevronRight } from "lucide-react";
 
 interface Props {
   nodes: WorkflowNode[];
@@ -54,20 +54,32 @@ const statusStyles: Record<
 };
 
 export default function WorkflowTelemetry({ nodes }: Props) {
-  return (
-    <div className="rounded-xl border border-cockpit-line bg-cockpit-card p-4 space-y-3 shadow-sm">
-      <div className="flex items-center justify-between border-b border-cockpit-line pb-2.5">
-        <div className="flex items-center gap-2">
-          <Activity size={14} className="text-cobalt" />
-          <h3 className="text-xs font-mono uppercase tracking-wider text-cockpit-mut">
-            LangGraph Execution Pipeline
-          </h3>
-        </div>
-        <span className="text-[10px] font-mono text-cockpit-mut">
-          {nodes.filter((n) => n.status === "COMPLETED").length}/{nodes.length} Nodes Finished
-        </span>
-      </div>
+  const [expanded, setExpanded] = useState(false);
+  const completedCount = nodes.filter((n) => n.status === "COMPLETED").length;
 
+  return (
+    <div className="border border-cockpit-line bg-cockpit-card">
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-cockpit-bg/60 transition-colors text-left"
+      >
+        <div className="flex items-center gap-2.5">
+          <Activity size={13} className="text-vermilion" />
+          <span className="text-[11px] font-mono uppercase tracking-wider text-cockpit-text">
+            LangGraph Pipeline
+          </span>
+          <span className="text-[10px] font-mono text-status-approved border border-status-approved/30 bg-status-approved/10 px-1.5 py-0.5">
+            {completedCount}/{nodes.length} Nodes Verified
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-cockpit-mut">
+          <span>{expanded ? "Hide Trace" : "View Trace"}</span>
+          {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+        </div>
+      </button>
+
+      {expanded && (
+      <div className="border-t border-cockpit-line p-3.5">
       {/* Horizontal node chain */}
       <div className="flex items-center gap-0 overflow-x-auto pb-1 dark-scroll">
         {nodes.map((node, idx) => {
@@ -119,6 +131,8 @@ export default function WorkflowTelemetry({ nodes }: Props) {
           );
         })}
       </div>
+      </div>
+      )}
     </div>
   );
 }

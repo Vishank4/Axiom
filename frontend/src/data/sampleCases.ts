@@ -52,6 +52,50 @@ export interface FairnessMetrics {
   overallPassFail: "PASS" | "FAIL";
 }
 
+export interface DocumentItem {
+  documentId: string;
+  documentType: string;
+  filename?: string;
+  tampered: boolean;
+  imageUrl?: string;
+  rawText?: string;
+  totalAmount?: number;
+  confidence?: number;
+  fields: DocumentField[];
+}
+
+export interface ProofPolicyFactor {
+  factor_name: string;
+  evaluated_value: string;
+  status: string;
+  justification: string;
+  coverage_pct?: number;
+}
+
+export interface ProofPolicyCheck {
+  status: string;
+  is_sufficient: boolean;
+  estimated_monthly_emi: number;
+  min_monthly_inflow_required: number;
+  min_total_inflow_required: number;
+  verified_inflow_total: number;
+  coverage_ratio: number;
+  document_count: number;
+  reasons: string[];
+  suggested_actions: string[];
+  plain_english_summary: string;
+  max_eligible_loan?: number;
+  requested_amount?: number;
+  tenure_months?: number;
+  deficit?: number;
+  dynamic_credit_score?: number;
+  risk_tier?: string;
+  statement_period_months?: number;
+  effective_monthly_inflow?: number;
+  dti_ratio?: number;
+  factors_breakdown?: ProofPolicyFactor[];
+}
+
 export interface CaseData {
   caseId: string;
   applicant: {
@@ -69,12 +113,9 @@ export interface CaseData {
   loanTenorMonths: number;
   currency: string;
   creditScore: number;
-  document: {
-    documentId: string;
-    documentType: string;
-    tampered: boolean;
-    fields: DocumentField[];
-  };
+  document: DocumentItem;
+  documents?: DocumentItem[];
+  proofPolicy?: ProofPolicyCheck;
   shapEntries: SHAPEntry[];
   fraud: {
     flags: FraudFlag[];

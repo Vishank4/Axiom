@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 interface Props {
   score: number; // 300-900
   conformalLow?: number;
@@ -51,7 +53,29 @@ export default function CreditGauge({
   compact = false,
 }: Props) {
   const clampedScore = Math.max(SCORE_MIN, Math.min(SCORE_MAX, score));
-  const needleAngle = scoreToAngle(clampedScore);
+  const [animatedScore, setAnimatedScore] = useState(SCORE_MIN);
+
+  useEffect(() => {
+    let startTime: number | null = null;
+    const duration = 500;
+    const from = SCORE_MIN;
+    const to = clampedScore;
+    let rafId = 0;
+
+    const step = (ts: number) => {
+      if (startTime === null) startTime = ts;
+      const progress = Math.min((ts - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setAnimatedScore(Math.round(from + (to - from) * eased));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [clampedScore]);
+
+  const needleAngle = scoreToAngle(animatedScore);
   const cx = 100;
   const cy = 100;
   const r = 72;
@@ -93,8 +117,8 @@ export default function CreditGauge({
           <span className="text-[10px] font-mono uppercase text-cockpit-mut block">
             {label ?? "Calibrated Score"}
           </span>
-          <p className="font-mono text-xl font-bold leading-none mt-0.5" style={{ color }}>
-            {clampedScore}
+          <p className="font-mono text-xl font-bold leading-none mt-0.5 tabular-nums" style={{ color }}>
+            {animatedScore}
           </p>
           {conformalLow != null && conformalHigh != null && (
             <p className="text-[9px] font-mono text-cockpit-mut mt-1">

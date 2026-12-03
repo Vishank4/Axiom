@@ -3,19 +3,22 @@
 @tailwind utilities;
 
 :root {
-  --bg-paper: #F4F1EA;
-  --bg-card: #FBF9F4;
-  --line-paper: #DDD8CC;
-  --ink: #0E0E0C;
+  --bg-void: #050505;
+  --fg-offwhite: #F0F0F0;
+  --surface-dark: #111111;
+  --bg-paper: #F0F0F0;
+  --bg-card: #F5F5F5;
+  --line-paper: #D4D4D8;
+  --ink: #050505;
   --ink-mut: #6B6A64;
   --vermilion: #FF5A1F;
   --cobalt: #2B3BFF;
-  
-  --cockpit-bg: #0E0E0C;
-  --cockpit-card: #17171A;
-  --cockpit-line: #2A2A2E;
-  --cockpit-text: #F4F1EA;
-  --cockpit-mut: #A7A59D;
+
+  --cockpit-bg: #050505;
+  --cockpit-card: #0D0D10;
+  --cockpit-line: #222226;
+  --cockpit-text: #F0F0F0;
+  --cockpit-mut: #8E8E93;
 
   --status-app: #2FBF71;
   --status-ref: #F2B134;
@@ -27,8 +30,13 @@ body {
   margin: 0;
   overflow-x: hidden;
   font-family: 'Inter', system-ui, sans-serif;
-  color: var(--ink);
-  background-color: var(--bg-paper);
+  color: var(--fg-offwhite);
+  background-color: var(--bg-void);
+}
+
+::selection {
+  background: var(--fg-offwhite);
+  color: var(--bg-void);
 }
 
 /* Custom scrollbars */
@@ -37,14 +45,13 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #050505;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C4BFB4;
-  border-radius: 3px;
+  background: #333338;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #A8A398;
+  background: #FF5A1F;
 }
 
 .dark-scroll::-webkit-scrollbar-thumb {
@@ -114,6 +121,41 @@ body {
 
 .animate-pulse-subtle {
   animation: pulse-subtle 2.5s infinite ease-in-out;
+}
+
+/* Pure-CSS Technical Barcode */
+.barcode-strip {
+  background-image: repeating-linear-gradient(
+    90deg,
+    currentColor 0px,
+    currentColor 2px,
+    transparent 2px,
+    transparent 5px,
+    currentColor 5px,
+    currentColor 6px,
+    transparent 6px,
+    transparent 10px,
+    currentColor 10px,
+    currentColor 13px,
+    transparent 13px,
+    transparent 15px
+  );
+}
+
+/* Smooth reveal animation */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal-up {
+  animation: fadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Reduced motion preference */

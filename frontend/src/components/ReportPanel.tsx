@@ -108,8 +108,15 @@ function AccordionSection({
 
 export default function ReportPanel({ caseData }: Props) {
   const { report, decision } = caseData;
+  const [dossierTab, setDossierTab] = useState<"overview" | "ratios" | "claims">("overview");
   const pillClass =
     recommendationColors[decision.recommendation] ?? recommendationColors.REFER_TO_HUMAN;
+
+  const hasProofFactors = Boolean(
+    caseData.proofPolicy &&
+      ((caseData.proofPolicy.factors_breakdown && caseData.proofPolicy.factors_breakdown.length > 0) ||
+        !caseData.proofPolicy.is_sufficient)
+  );
 
   const sections: Section[] = [
     {
@@ -131,66 +138,161 @@ export default function ReportPanel({ caseData }: Props) {
   ].filter((s) => s.claims.length > 0);
 
   return (
-    <div className="rounded-xl border border-cockpit-line bg-cockpit-card p-5 space-y-4 shadow-sm">
+    <div className="border border-cockpit-line bg-cockpit-card p-5 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-cockpit-line pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cockpit-line pb-3">
         <div className="flex items-center gap-2">
-          <FileText size={15} className="text-vermilion" />
+          <FileText size={14} className="text-vermilion" />
           <h3 className="text-xs font-mono uppercase tracking-wider text-cockpit-mut">
             Underwriting Dossier
           </h3>
         </div>
 
-        <span
-          className={`rounded border px-2.5 py-0.5 text-[10px] font-mono font-bold ${pillClass}`}
-        >
-          {decision.recommendation.replace(/_/g, " ")}
-        </span>
+        <div className="flex items-center gap-2">
+          {/* Crisp Sub-Tabs */}
+          <div className="flex items-center border border-cockpit-line bg-cockpit-bg p-0.5 font-mono text-[10px] uppercase tracking-wider">
+            <button
+              onClick={() => setDossierTab("overview")}
+              className={`px-2.5 py-1 transition-colors ${
+                dossierTab === "overview"
+                  ? "bg-cockpit-card text-cockpit-text font-semibold"
+                  : "text-cockpit-mut hover:text-cockpit-text"
+              }`}
+            >
+              Overview
+            </button>
+            {hasProofFactors && (
+              <button
+                onClick={() => setDossierTab("ratios")}
+                className={`px-2.5 py-1 transition-colors ${
+                  dossierTab === "ratios"
+                    ? "bg-cockpit-card text-cockpit-text font-semibold"
+                    : "text-cockpit-mut hover:text-cockpit-text"
+                }`}
+              >
+                Proof &amp; Ratios
+              </button>
+            )}
+            <button
+              onClick={() => setDossierTab("claims")}
+              className={`px-2.5 py-1 transition-colors ${
+                dossierTab === "claims"
+                  ? "bg-cockpit-card text-cockpit-text font-semibold"
+                  : "text-cockpit-mut hover:text-cockpit-text"
+              }`}
+            >
+              Audit ({report.claims.length})
+            </button>
+          </div>
+
+          <span
+            className={`border px-2.5 py-0.5 text-[10px] font-mono font-bold ${pillClass}`}
+          >
+            {decision.recommendation.replace(/_/g, " ")}
+          </span>
+        </div>
       </div>
 
-      {/* Streaming Narrative Summary */}
-      {report.summary && (
-        <div className="rounded-lg bg-cockpit-bg border border-cockpit-line p-3.5 space-y-1">
-          <span className="text-[10px] font-mono uppercase text-cockpit-mut">
-            Executive Summary Narrative
-          </span>
-          <p className="text-xs text-cockpit-text/90 leading-relaxed font-sans border-l-2 border-vermilion pl-2.5">
-            {report.summary}
-          </p>
-        </div>
-      )}
-
-      {/* Adverse Reason Codes */}
-      {decision.adverseReasons && decision.adverseReasons.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-[10px] font-mono uppercase text-status-declined font-semibold">
-            Adverse Action Codes (Mandatory Disclosure)
-          </p>
-          {decision.adverseReasons.map((reason, idx) => (
-            <div
-              key={idx}
-              className="flex items-start gap-2 rounded-lg bg-status-declined/10 border border-status-declined/25 px-3 py-2 text-xs"
-            >
-              <span className="shrink-0 mt-1 w-1.5 h-1.5 rounded-full bg-status-declined" />
-              <p className="text-[11px] text-cockpit-text leading-snug">
-                {reason}
+      {/* TAB 1: OVERVIEW */}
+      {dossierTab === "overview" && (
+        <div className="space-y-3">
+          {report.summary && (
+            <div className="bg-cockpit-bg border border-cockpit-line p-3.5 space-y-1">
+              <span className="text-[10px] font-mono uppercase text-cockpit-mut">
+                Executive Summary Narrative
+              </span>
+              <p className="text-xs text-cockpit-text/90 leading-relaxed font-sans border-l-2 border-vermilion pl-2.5">
+                {report.summary}
               </p>
             </div>
-          ))}
+          )}
+
+          {caseData.proofPolicy && !caseData.proofPolicy.is_sufficient && (
+            <div className="bg-amber-950/20 border border-amber-500/40 p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300 font-bold flex items-center gap-1.5">
+                  <AlertCircle size={13} className="text-amber-400" />
+                  Proof Sufficiency Escalation
+                </span>
+                <span className="text-[10px] font-mono px-2 py-0.5 bg-amber-950/60 border border-amber-600/50 text-amber-200 font-semibold">
+                  RC_INSUFFICIENT_PROOF_VOLUME
+                </span>
+              </div>
+              <p className="text-xs text-amber-100/90 leading-relaxed">
+                {caseData.proofPolicy.plain_english_summary}
+              </p>
+              {caseData.proofPolicy.suggested_actions && caseData.proofPolicy.suggested_actions.length > 0 && (
+                <ul className="list-disc list-inside text-[11px] text-amber-200/90 space-y-0.5 pt-1 border-t border-amber-500/20">
+                  {caseData.proofPolicy.suggested_actions.slice(0, 2).map((act, i) => (
+                    <li key={i}>{act}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Accordion Claim Categories */}
-      <div className="space-y-2 pt-1">
-        {sections.map((section) => (
-          <AccordionSection
-            key={section.title}
-            title={section.title}
-            claims={section.claims}
-            defaultOpen={section.title === "Income & Stability Verification"}
-          />
-        ))}
-      </div>
+      {/* TAB 2: PROOF & RATIOS */}
+      {dossierTab === "ratios" && caseData.proofPolicy && (
+        <div className="space-y-3">
+          {caseData.proofPolicy.factors_breakdown && caseData.proofPolicy.factors_breakdown.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {caseData.proofPolicy.factors_breakdown.map((f, i) => (
+                <div key={i} className="p-2.5 bg-cockpit-bg border border-cockpit-line text-[11px] space-y-1">
+                  <div className="flex items-center justify-between font-mono text-[10px]">
+                    <span className="text-cockpit-mut">{f.factor_name}</span>
+                    <span className={f.status === "PASS" ? "text-emerald-400" : f.status === "WARN" ? "text-amber-400" : "text-red-400"}>
+                      {f.status}
+                    </span>
+                  </div>
+                  <p className="font-semibold text-cockpit-text">{f.evaluated_value}</p>
+                  <p className="text-[10px] text-cockpit-mut leading-tight">{f.justification}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs font-mono text-cockpit-mut">
+              All proof sufficiency and DTI ratios verified for this case.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: AUDIT CLAIMS & ADVERSE CODES */}
+      {dossierTab === "claims" && (
+        <div className="space-y-3">
+          {decision.adverseReasons && decision.adverseReasons.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[10px] font-mono uppercase text-status-declined font-semibold">
+                Adverse Action Codes (Mandatory Disclosure)
+              </p>
+              {decision.adverseReasons.map((reason, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-start gap-2 bg-status-declined/10 border border-status-declined/25 px-3 py-2 text-xs"
+                >
+                  <span className="shrink-0 mt-1 w-1.5 h-1.5 rounded-full bg-status-declined" />
+                  <p className="text-[11px] text-cockpit-text leading-snug">
+                    {reason}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="space-y-2">
+            {sections.map((section) => (
+              <AccordionSection
+                key={section.title}
+                title={section.title}
+                claims={section.claims}
+                defaultOpen={section.title === "Income & Stability Verification"}
+              />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

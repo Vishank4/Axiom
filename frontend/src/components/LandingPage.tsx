@@ -1,12 +1,16 @@
 import { useState, useEffect } from "react";
 import {
   ArrowRight,
-  FileSearch,
-  Scale,
-  HelpCircle,
-  Terminal,
+  Cpu,
+  Crosshair,
+  Database,
+  Moon,
+  Network,
+  ShieldCheck,
+  Sun,
 } from "lucide-react";
 import type { CaseData } from "../data/sampleCases";
+import WireframeCanvas from "./WireframeCanvas";
 
 interface Props {
   onEnterCockpit: (caseId?: string) => void;
@@ -17,650 +21,516 @@ export default function LandingPage({ onEnterCockpit, cases }: Props) {
   const [activeSpecimenId, setActiveSpecimenId] = useState<string>(
     cases[0]?.caseId ?? ""
   );
-  const [showTechnical, setShowTechnical] = useState<boolean>(false);
-  const [stampStatus, setStampStatus] = useState<"VERIFIED" | "TAMPERED" | null>(null);
-  const [bootProgress, setBootProgress] = useState<number>(() => {
-    return sessionStorage.getItem("underwriter_booted") ? 100 : 0;
+  const [decodeMode, setDecodeMode] = useState<boolean>(false);
+  const [isLightMode, setIsLightMode] = useState<boolean>(false);
+  const [scrollProgress, setScrollProgress] = useState<number>(0);
+  const [spotPos, setSpotPos] = useState<{ x: number; y: number; active: boolean }>({
+    x: 0,
+    y: 0,
+    active: false,
   });
-  const [bootStep, setBootStep] = useState<string>("Initializing environment...");
 
-  // Boot loader sequence (skipped on repeat visits)
   useEffect(() => {
-    if (bootProgress >= 100) return;
-
-    const steps = [
-      { p: 25, label: "Ledger arithmetic engine... OK" },
-      { p: 55, label: "LightGBM monotonic constraints... OK" },
-      { p: 80, label: "TreeSHAP attribution explainer... OK" },
-      { p: 100, label: "Fairlearn demographic auditor... OK" },
-    ];
-
-    let i = 0;
-    const interval = setInterval(() => {
-      if (i < steps.length) {
-        setBootProgress(steps[i].p);
-        setBootStep(steps[i].label);
-        i++;
-      } else {
-        clearInterval(interval);
-        sessionStorage.setItem("underwriter_booted", "true");
-      }
-    }, 280);
-
-    return () => clearInterval(interval);
-  }, [bootProgress]);
+    const handleScroll = () => {
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+      setScrollProgress(pct);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const selectedCase =
     cases.find((c) => c.caseId === activeSpecimenId) ?? cases[0];
 
-  useEffect(() => {
-    if (selectedCase) {
-      setStampStatus(selectedCase.document.tampered ? "TAMPERED" : "VERIFIED");
-    }
-  }, [selectedCase]);
+  const isTampered = selectedCase?.document.tampered;
+  const statusLabel = isTampered ? "FLAGGED" : "VERIFIED";
 
   return (
-    <div className="min-h-screen bg-paper text-ink selection:bg-vermilion selection:text-white font-sans antialiased">
-      {/* ── Preloader / Boot Sequence ─────────────────────────────────────── */}
-      {bootProgress < 100 && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-paper px-6">
-          <div className="w-full max-w-sm space-y-4">
-            <div className="flex items-center justify-between text-xs font-mono text-ink-mut">
-              <span className="flex items-center gap-1.5">
-                <Terminal size={13} className="text-vermilion" />
-                <span>UnderwriterOS Boot</span>
-              </span>
-              <span className="font-semibold text-ink">{bootProgress}%</span>
-            </div>
+    <div
+      className={`relative min-h-screen font-sans antialiased transition-colors duration-300 ${
+        isLightMode
+          ? "bg-[#F5F5F5] text-[#050505] selection:bg-[#050505] selection:text-[#F5F5F5]"
+          : "bg-[#050505] text-[#F0F0F0] selection:bg-[#F0F0F0] selection:text-[#050505]"
+      }`}
+    >
+      {/* ── 3D Wireframe Backdrop ─────────────────────────────────────────── */}
+      {!isLightMode && <WireframeCanvas />}
 
-            <div className="h-1.5 w-full bg-paper-line rounded-full overflow-hidden">
-              <div
-                className="h-full bg-vermilion transition-all duration-300 ease-out"
-                style={{ width: `${bootProgress}%` }}
-              />
-            </div>
-
-            <p className="text-[12px] font-mono text-ink-mut/80 h-5">
-              {bootStep}
-            </p>
-
-            <button
-              onClick={() => {
-                setBootProgress(100);
-                sessionStorage.setItem("underwriter_booted", "true");
-              }}
-              className="text-[11px] font-mono text-ink-mut hover:text-ink underline pt-2 block"
-            >
-              Skip preloader
-            </button>
-          </div>
+      {/* ── Vertical Scroll-Progress Hairline Rail ────────────────────────── */}
+      <div
+        className="hidden xl:flex fixed right-5 top-1/2 -translate-y-1/2 z-30 flex-col items-center gap-3 pointer-events-none"
+        aria-hidden="true"
+      >
+        <span className="font-mono text-[9px] uppercase tracking-widest text-[#8E8E93]">
+          {scrollProgress < 25 ? "01" : scrollProgress < 55 ? "02" : scrollProgress < 85 ? "03" : "04"}
+        </span>
+        <div className="relative w-px h-28 bg-[#222226]">
+          <div
+            className="absolute top-0 left-0 w-full bg-vermilion transition-all duration-100"
+            style={{ height: `${scrollProgress}%` }}
+          />
         </div>
-      )}
+        <span className="font-mono text-[9px] text-vermilion">
+          {Math.round(scrollProgress)}%
+        </span>
+      </div>
 
-      {/* ── Top Navigation Bar ────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 bg-paper/90 backdrop-blur-md border-b border-paper-line">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          {/* Brand */}
-          <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-md bg-ink text-paper flex items-center justify-center font-display font-extrabold text-sm">
-              U
-            </div>
-            <span className="font-display font-extrabold tracking-tight text-lg text-ink">
-              UnderwriterOS
-            </span>
+      {/* ── Fixed Top Navigation Bar (Locked AXIOM. + Decode + Theme) ────── */}
+      <header
+        className={`fixed top-0 left-0 right-0 z-40 w-full px-6 py-4 md:px-10 md:py-5 backdrop-blur-md border-b transition-colors duration-300 ${
+          isLightMode
+            ? "bg-[#F5F5F5]/85 border-[#050505]/10 text-[#050505]"
+            : "bg-[#050505]/80 border-[#222226] text-[#F0F0F0]"
+        }`}
+      >
+        <div className="mx-auto flex max-w-[90rem] items-center justify-between gap-4">
+          <div className="flex items-center gap-5">
+            <button
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="font-display text-3xl md:text-4xl font-bold uppercase tracking-tighter leading-none flex items-baseline"
+            >
+              <span>AXIOM</span>
+              <span className="text-vermilion">.</span>
+            </button>
+
+            {/* Locked Decode Pill */}
+            <button
+              onClick={() => setDecodeMode(!decodeMode)}
+              title="Simplify complex ML & underwriting terms into plain English"
+              className={`hidden sm:flex items-center gap-2 border px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest transition-all ${
+                decodeMode
+                  ? "border-vermilion bg-vermilion/15 text-vermilion font-semibold"
+                  : isLightMode
+                  ? "border-[#050505]/25 text-[#050505]/70 hover:border-[#050505]"
+                  : "border-[#222226] text-[#8E8E93] hover:border-[#F0F0F0]/50 hover:text-[#F0F0F0]"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  decodeMode ? "bg-vermilion animate-pulse" : "bg-current opacity-40"
+                }`}
+              />
+              <span>Decode {decodeMode ? "ON" : "OFF"}</span>
+            </button>
           </div>
 
-          {/* Anchor Navigation */}
-          <nav className="hidden lg:flex items-center gap-6 text-[13px] font-medium text-ink-mut">
-            <a href="#pipeline" className="hover:text-ink link-draw py-1">
-              (01) Pipeline
+          <nav className="flex items-center gap-3 md:gap-6 font-mono text-xs uppercase tracking-widest">
+            <a
+              href="#layer-forensics"
+              className="hidden md:inline-block hover:text-vermilion transition-colors"
+            >
+              [ Forensics ]
             </a>
-            <a href="#specimen" className="hover:text-ink link-draw py-1">
-              (02) Specimen
+            <a
+              href="#layer-models"
+              className="hidden md:inline-block hover:text-vermilion transition-colors"
+            >
+              [ Engine ]
             </a>
-            <a href="#benchmarks" className="hover:text-ink link-draw py-1">
-              (03) Empirical Data
-            </a>
-            <a href="#fairness" className="hover:text-ink link-draw py-1">
-              (04) Responsible AI
-            </a>
+            <button
+              onClick={() => onEnterCockpit(selectedCase?.caseId)}
+              className={`border px-4 py-2 transition-colors ${
+                isLightMode
+                  ? "border-[#050505] hover:bg-[#050505] hover:text-[#F5F5F5]"
+                  : "border-[#F0F0F0] hover:bg-[#F0F0F0] hover:text-[#050505]"
+              }`}
+            >
+              [ Cockpit ]
+            </button>
+
+            {/* Dark / Light Mode Toggle */}
+            <button
+              onClick={() => setIsLightMode(!isLightMode)}
+              title={isLightMode ? "Switch to Void-Black Dark Mode" : "Switch to Light Mode"}
+              className={`p-2 border transition-colors ${
+                isLightMode
+                  ? "border-[#050505]/30 hover:border-[#050505]"
+                  : "border-[#222226] hover:border-vermilion text-[#8E8E93] hover:text-[#F0F0F0]"
+              }`}
+            >
+              {isLightMode ? <Moon size={15} /> : <Sun size={15} />}
+            </button>
           </nav>
-
-          {/* Controls & CTA */}
-          <div className="flex items-center gap-3">
-            {/* Jargon Toggle */}
-            <button
-              onClick={() => setShowTechnical(!showTechnical)}
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-paper-line text-[11px] font-medium text-ink-mut hover:text-ink hover:border-ink/40 transition-colors bg-paper-card"
-              title="Toggle plain language versus underwriter technical terms"
-            >
-              <HelpCircle size={12} className="text-cobalt" />
-              <span>{showTechnical ? "Underwriter Spec" : "Plain English"}</span>
-            </button>
-
-            {/* Launch Cockpit Button */}
-            <button
-              onClick={() => onEnterCockpit()}
-              className="btn-wipe flex items-center gap-2 rounded-lg bg-vermilion text-white px-4 py-2 text-xs font-semibold hover:text-paper shadow-sm"
-            >
-              <span>Open Cockpit</span>
-              <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-1" />
-            </button>
-          </div>
         </div>
       </header>
 
-      {/* ── Hero Section ──────────────────────────────────────────────────── */}
-      <section className="pt-24 pb-20 px-6 max-w-5xl mx-auto space-y-8">
-        <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-paper-card border border-paper-line text-xs font-medium text-ink-mut">
-            <span className="w-1.5 h-1.5 rounded-full bg-status-approved animate-pulse" />
-            <span>Human-in-the-Loop Decision Support</span>
+      {/* ── SECTION 1: HERO ───────────────────────────────────────────────── */}
+      <section className="relative z-10 flex min-h-screen items-center px-6 md:px-10 pt-28 pb-16">
+        <div className="mx-auto w-full max-w-[90rem] grid grid-cols-1 lg:grid-cols-12 gap-12 items-end">
+          <div className="lg:col-span-8 space-y-8 reveal-up">
+            <div className="font-mono text-xs uppercase tracking-[0.25em] text-[#8E8E93]">
+              SYS-00 // EXPLAINABLE CREDIT UNDERWRITING ARCHITECTURE
+            </div>
+
+            <h1 className="font-display text-6xl sm:text-7xl md:text-8xl lg:text-[7.5rem] uppercase leading-[0.86] tracking-tighter">
+              Autonomous{" "}
+              <span className="font-editorial italic font-normal lowercase tracking-normal text-vermilion block sm:inline">
+                solvency.
+              </span>
+            </h1>
+
+            <p className="max-w-xl border-l border-vermilion pl-5 font-mono text-xs sm:text-sm uppercase leading-relaxed tracking-wider text-[#F0F0F0]/80">
+              {decodeMode
+                ? "Read any bank PDF or UPI screenshot, verify real cash flow arithmetic, and calculate a fair credit decision with zero hidden black-box rules."
+                : "Multimodal Document Intelligence & Calibrated Credit Risk in real-time. A 5-layer deterministic underwriting architecture with zero unearned points."}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <button
+                onClick={() => onEnterCockpit(selectedCase?.caseId)}
+                className="group inline-flex items-center gap-4 border border-[#F0F0F0] bg-[#050505] px-7 py-4 font-mono text-xs uppercase tracking-[0.2em] text-[#F0F0F0] transition-all hover:bg-[#F0F0F0] hover:text-[#050505] hover:border-vermilion"
+              >
+                <span>Enter Cockpit</span>
+                <ArrowRight
+                  size={15}
+                  className="text-vermilion transition-transform duration-200 group-hover:translate-x-1"
+                />
+              </button>
+
+              <a
+                href="#layer-forensics"
+                className="inline-flex items-center gap-2 border border-[#222226] bg-[#0D0D10]/80 px-5 py-4 font-mono text-xs uppercase tracking-[0.18em] text-[#8E8E93] hover:border-[#F0F0F0]/40 hover:text-[#F0F0F0] transition-colors"
+              >
+                Inspect Architecture
+              </a>
+            </div>
           </div>
 
-          <h1 className="font-display font-extrabold text-display-hero text-ink tracking-tight">
-            Underwriting, <br />
-            <span className="text-vermilion">made understandable.</span>
-          </h1>
-
-          <p className="text-lg text-ink-mut max-w-[62ch] leading-relaxed">
-            {showTechnical
-              ? "Multimodal document intelligence parsing bank statements with deterministic ledger reconciliation, Platt-calibrated LightGBM risk scoring, TreeSHAP attributions, and Fairlearn demographic auditing."
-              : "An agentic platform that checks bank statement math, explains credit scores with clear reasons, and escalates borderline cases to human analysts."}
-          </p>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-4 pt-2">
-          <button
-            onClick={() => onEnterCockpit()}
-            className="btn-wipe inline-flex items-center gap-2.5 rounded-lg bg-vermilion text-white px-6 py-3.5 text-sm font-semibold hover:text-paper shadow-md"
-          >
-            <span>Launch Underwriter Cockpit</span>
-            <ArrowRight size={16} />
-          </button>
-
-          <a
-            href="#specimen"
-            className="inline-flex items-center gap-2 rounded-lg bg-paper-card border border-paper-line px-5 py-3.5 text-sm font-medium text-ink hover:border-ink/50 transition-colors"
-          >
-            <FileSearch size={16} className="text-ink-mut" />
-            <span>Inspect Live Case</span>
-          </a>
-        </div>
-
-        {/* Live Interactive Micro-Ledger Visual (Hero centerpiece) */}
-        <div className="pt-8">
-          <div className="rounded-xl border border-paper-line bg-paper-card p-5 max-w-2xl shadow-sm space-y-3">
-            <div className="flex items-center justify-between text-xs font-mono text-ink-mut border-b border-paper-line pb-2.5">
-              <span>LIVE EXTRACTION LEDGER CHECK</span>
-              <span className="text-status-approved font-semibold">ARITHMETIC RECONCILED</span>
+          {/* Right Hero Micro-Telemetry */}
+          <div className="lg:col-span-4 flex flex-col gap-3 border-t lg:border-t-0 lg:border-l border-[#222226] pt-6 lg:pt-0 lg:pl-8 font-mono text-[11px] uppercase tracking-widest text-[#8E8E93]">
+            <div className="flex justify-between">
+              <span>Risk Engine</span>
+              <span className="text-[#F0F0F0]">Calibrated LightGBM</span>
             </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div>
-                <p className="text-[11px] text-ink-mut">Opening Balance</p>
-                <p className="font-mono font-medium text-ink mt-0.5">INR 34,250.00</p>
-              </div>
-              <div>
-                <p className="text-[11px] text-ink-mut">Verified Credits</p>
-                <p className="font-mono font-medium text-status-approved mt-0.5">+INR 5,10,200.00</p>
-              </div>
-              <div>
-                <p className="text-[11px] text-ink-mut">Verified Debits</p>
-                <p className="font-mono font-medium text-status-declined mt-0.5">-INR 4,76,310.00</p>
-              </div>
-              <div>
-                <p className="text-[11px] text-ink-mut">Closing Balance</p>
-                <p className="font-mono font-bold text-ink mt-0.5">INR 68,140.00</p>
-              </div>
+            <div className="flex justify-between">
+              <span>Explainability</span>
+              <span className="text-[#F0F0F0]">TreeSHAP + ECOA</span>
             </div>
-
-            <div className="rounded-lg bg-paper px-3 py-2 border border-paper-line flex items-center justify-between text-xs">
-              <span className="font-mono text-ink-mut">
-                Formula: 34,250 + 510,200 - 476,310 = 68,140
-              </span>
-              <span className="font-mono font-semibold text-status-approved">
-                Discrepancy: INR 0.00
-              </span>
+            <div className="flex justify-between">
+              <span>Anomaly Gate</span>
+              <span className="text-[#F0F0F0]">Isolation Forest</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Fairness Audit</span>
+              <span className="text-vermilion">Fairlearn Parity</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── Continuous Marquee Keyword Strip ──────────────────────────────── */}
-      <div className="border-y border-paper-line bg-paper-card py-3.5 overflow-hidden select-none">
-        <div className="animate-marquee-slow whitespace-nowrap flex items-center gap-8 text-xs font-mono text-ink-mut tracking-widest uppercase">
-          <span>(01) ARITHMETIC RECONCILIATION</span>
-          <span className="text-vermilion font-bold">//</span>
-          <span>(02) MONOTONIC LIGHTGBM SCORING</span>
-          <span className="text-vermilion font-bold">//</span>
-          <span>(03) SHAP CAUSAL ATTRIBUTION</span>
-          <span className="text-vermilion font-bold">//</span>
-          <span>(04) CANVA FORENSIC TAMPER DEFENSE</span>
-          <span className="text-vermilion font-bold">//</span>
-          <span>(05) FAIRLEARN DEMOGRAPHIC AUDIT</span>
-          <span className="text-vermilion font-bold">//</span>
-          <span>(06) HUMAN IN THE LOOP ESCALATION</span>
-          <span className="text-vermilion font-bold">//</span>
-          <span>(01) ARITHMETIC RECONCILIATION</span>
-          <span className="text-vermilion font-bold">//</span>
-          <span>(02) MONOTONIC LIGHTGBM SCORING</span>
-          <span className="text-vermilion font-bold">//</span>
-          <span>(03) SHAP CAUSAL ATTRIBUTION</span>
-          <span className="text-vermilion font-bold">//</span>
-          <span>(04) CANVA FORENSIC TAMPER DEFENSE</span>
-          <span className="text-vermilion font-bold">//</span>
-          <span>(05) FAIRLEARN DEMOGRAPHIC AUDIT</span>
-          <span className="text-vermilion font-bold">//</span>
-          <span>(06) HUMAN IN THE LOOP ESCALATION</span>
-          <span className="text-vermilion font-bold">//</span>
+      {/* ── SECTION 2: TELEMETRY MARQUEE BAND 1 ───────────────────────────── */}
+      <div className="relative z-10 overflow-hidden border-y border-[#222226] bg-[#111111] py-3.5">
+        <div className="animate-marquee-slow font-mono text-xs uppercase tracking-[0.22em] text-vermilion/90">
+          <span className="mx-6">
+            // INGESTING MULTI-PAGE BANK STATEMENTS // RECONCILING OPENING & CLOSING LEDGERS // MONOTONIC LIGHTGBM SCORING // TREESHAP ATTRIBUTION // ACTUARIAL DTI GUARDRAILS //
+          </span>
+          <span className="mx-6">
+            // INGESTING MULTI-PAGE BANK STATEMENTS // RECONCILING OPENING & CLOSING LEDGERS // MONOTONIC LIGHTGBM SCORING // TREESHAP ATTRIBUTION // ACTUARIAL DTI GUARDRAILS //
+          </span>
         </div>
       </div>
 
-      {/* ── One Big Statement Section (Warhol / Juan Ignacio Style) ──────── */}
-      <section className="py-28 px-6 max-w-4xl mx-auto text-center space-y-4">
-        <span className="text-xs font-mono uppercase tracking-widest text-cobalt font-semibold">
-          Core Operating Principle
-        </span>
-        <h2 className="font-display font-extrabold text-display-section text-ink max-w-3xl mx-auto">
-          "Every number is mathematically verified before any machine learning model is allowed to see it."
-        </h2>
-        <p className="text-sm text-ink-mut max-w-xl mx-auto leading-relaxed">
-          Traditional digital lending black-boxes feed unverified PDF extracts straight into ML models.
-          If an applicant edits line items in Canva or Photoshop, black-box scoring gets fooled. We halt forgeries at the arithmetic gate.
-        </p>
-      </section>
+      {/* ── SECTION 3: LAYER 01 — CORNER-BRACKET SPECIMEN FLASHCARD ───────── */}
+      <section
+        id="layer-forensics"
+        className="relative z-10 mx-auto max-w-[90rem] px-6 md:px-10 py-28 md:py-36"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-14 items-center">
+          {/* Left: VIDAR-style Brutalist Corner-Bracket Dossier Card with Subtle Spotlight */}
+          <div className="lg:col-span-6">
+            <div
+              onMouseMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setSpotPos({
+                  x: e.clientX - rect.left,
+                  y: e.clientY - rect.top,
+                  active: true,
+                });
+              }}
+              onMouseLeave={() => setSpotPos((prev) => ({ ...prev, active: false }))}
+              className="relative border border-[#F0F0F0]/70 bg-[#050505]/95 p-6 sm:p-8 backdrop-blur-sm overflow-hidden transition-colors"
+            >
+              {/* Subtle mouse-following spotlight radial glow */}
+              <div
+                className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+                style={{
+                  opacity: spotPos.active ? 1 : 0,
+                  background: `radial-gradient(420px circle at ${spotPos.x}px ${spotPos.y}px, rgba(255, 90, 31, 0.09), transparent 55%)`,
+                }}
+              />
+              {/* 4 Corner L-Brackets */}
+              <span className="pointer-events-none absolute -top-px -left-px h-3.5 w-3.5 border-t-2 border-l-2 border-vermilion" />
+              <span className="pointer-events-none absolute -top-px -right-px h-3.5 w-3.5 border-t-2 border-r-2 border-vermilion" />
+              <span className="pointer-events-none absolute -bottom-px -left-px h-3.5 w-3.5 border-b-2 border-l-2 border-vermilion" />
+              <span className="pointer-events-none absolute -bottom-px -right-px h-3.5 w-3.5 border-b-2 border-r-2 border-vermilion" />
 
-      {/* ── Bracketed 4-Stage Pipeline ────────────────────────────────────── */}
-      <section id="pipeline" className="py-20 px-6 max-w-5xl mx-auto space-y-12 border-t border-paper-line">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <span className="text-xs font-mono uppercase tracking-widest text-vermilion font-semibold">
-              The 4-Stage Engine
-            </span>
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-ink mt-1">
-              Structured sequence, zero blind spots.
-            </h2>
-          </div>
-          <p className="text-xs text-ink-mut max-w-xs font-mono">
-            Stateful LangGraph orchestration with automatic retry and reviewer escalation.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Stage 1 */}
-          <div className="rounded-xl border border-paper-line bg-paper-card p-7 space-y-3 hover:border-ink/40 transition-colors">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-semibold text-cobalt bg-cobalt/10 px-2 py-0.5 rounded">
-                STAGE ( 01 )
-              </span>
-              <span className="text-xs font-mono text-ink-mut">Ledger & Forensics</span>
-            </div>
-            <h3 className="font-display font-bold text-xl text-ink">
-              Arithmetic Ledger Verification
-            </h3>
-            <p className="text-sm text-ink-mut leading-relaxed">
-              Sums all individual transaction rows against stated opening and closing balances with a &plusmn;INR 1.00 tolerance.
-              PDF metadata inspection detects non-institutional export software like Canva, Photoshop, or cracked PDF editors.
-            </p>
-            <div className="pt-2 text-[11px] font-mono text-ink-mut/80 border-t border-paper-line">
-              Output: StatementReconciliation &middot; DocumentIntegrityAudit
-            </div>
-          </div>
-
-          {/* Stage 2 */}
-          <div className="rounded-xl border border-paper-line bg-paper-card p-7 space-y-3 hover:border-ink/40 transition-colors">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-semibold text-cobalt bg-cobalt/10 px-2 py-0.5 rounded">
-                STAGE ( 02 )
-              </span>
-              <span className="text-xs font-mono text-ink-mut">Calibrated Risk</span>
-            </div>
-            <h3 className="font-display font-bold text-xl text-ink">
-              Monotonic Credit Risk Scoring
-            </h3>
-            <p className="text-sm text-ink-mut leading-relaxed">
-              Computes 22 verified cashflow and behavioral features. LightGBM binary classifier with 22 monotonic constraints
-              ensures higher income or cash balance can never penalize an applicant. Platt-calibrated to default probabilities.
-            </p>
-            <div className="pt-2 text-[11px] font-mono text-ink-mut/80 border-t border-paper-line">
-              Output: Calibrated PD &middot; 300-900 Score &middot; 90% Conformal Range
-            </div>
-          </div>
-
-          {/* Stage 3 */}
-          <div className="rounded-xl border border-paper-line bg-paper-card p-7 space-y-3 hover:border-ink/40 transition-colors">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-semibold text-cobalt bg-cobalt/10 px-2 py-0.5 rounded">
-                STAGE ( 03 )
-              </span>
-              <span className="text-xs font-mono text-ink-mut">Explainability</span>
-            </div>
-            <h3 className="font-display font-bold text-xl text-ink">
-              Causal SHAP & Adverse Codes
-            </h3>
-            <p className="text-sm text-ink-mut leading-relaxed">
-              TreeSHAP breaks down every decision into exact point impacts. If a score is lowered by income volatility,
-              the adverse reason code (e.g. RC_INCOME_VOLATILITY) is automatically mapped and checked for causal narrative faithfulness.
-            </p>
-            <div className="pt-2 text-[11px] font-mono text-ink-mut/80 border-t border-paper-line">
-              Output: SHAP Factor Vector &middot; Adverse Reason Catalog &middot; Verified Claims
-            </div>
-          </div>
-
-          {/* Stage 4 */}
-          <div className="rounded-xl border border-paper-line bg-paper-card p-7 space-y-3 hover:border-ink/40 transition-colors">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-semibold text-cobalt bg-cobalt/10 px-2 py-0.5 rounded">
-                STAGE ( 04 )
-              </span>
-              <span className="text-xs font-mono text-ink-mut">Governance</span>
-            </div>
-            <h3 className="font-display font-bold text-xl text-ink">
-              Human Review & Fairness Audit
-            </h3>
-            <p className="text-sm text-ink-mut leading-relaxed">
-              Clear cases are routed for rapid approval; borderline or flagged applications are escalated to certified human
-              underwriters with full evidence dossiers. Fairlearn continually monitors the Four-Fifths rule across demographic cohorts.
-            </p>
-            <div className="pt-2 text-[11px] font-mono text-ink-mut/80 border-t border-paper-line">
-              Output: Policy Decision &middot; Demographic Parity Card &middot; Underwriter Sign-off
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Unified Live Specimen Inspection Card ─────────────────────────── */}
-      <section id="specimen" className="py-20 px-6 max-w-5xl mx-auto space-y-8 border-t border-paper-line">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <span className="text-xs font-mono uppercase tracking-widest text-cobalt font-semibold">
-              Live Specimen Card
-            </span>
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-ink mt-1">
-              Examine the pipeline in action.
-            </h2>
-            <p className="text-sm text-ink-mut mt-1">
-              Select an archetype below to see how arithmetic checks, SHAP drivers, and routing respond.
-            </p>
-          </div>
-
-          {/* Archetype selector buttons */}
-          <div className="flex flex-wrap gap-2 p-1 rounded-lg bg-paper-card border border-paper-line">
-            {cases.map((c) => (
-              <button
-                key={c.caseId}
-                onClick={() => setActiveSpecimenId(c.caseId)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                  c.caseId === selectedCase.caseId
-                    ? "bg-ink text-paper shadow-sm"
-                    : "text-ink-mut hover:text-ink"
-                }`}
-              >
-                {c.applicant.name} ({c.applicant.employmentType})
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Cohesive Specimen Container */}
-        <div className="rounded-2xl border border-paper-line bg-paper-card p-6 sm:p-8 space-y-6 shadow-sm relative">
-          {/* Header Row */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper-line pb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-paper border border-paper-line flex items-center justify-center font-display font-bold text-ink">
-                {selectedCase.applicant.name.charAt(0)}
-              </div>
-              <div>
-                <h3 className="text-base font-semibold text-ink leading-tight">
-                  {selectedCase.applicant.name}
-                </h3>
-                <p className="text-xs font-mono text-ink-mut">
-                  {selectedCase.caseId} &middot; {selectedCase.applicant.employmentType}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              {/* Dynamic Interactive Stamp */}
-              {stampStatus && (
-                <div
-                  className={`px-3 py-1 rounded border text-xs font-mono font-bold tracking-wider ${
-                    stampStatus === "VERIFIED"
-                      ? "border-status-approved text-status-approved bg-status-approved/10"
-                      : "border-status-declined text-status-declined bg-status-declined/10"
-                  }`}
-                >
-                  STAMP: {stampStatus}
-                </div>
-              )}
-
-              <button
-                onClick={() => onEnterCockpit(selectedCase.caseId)}
-                className="btn-wipe flex items-center gap-1.5 rounded-lg bg-ink text-paper px-3.5 py-1.5 text-xs font-semibold hover:text-white"
-              >
-                <span>Load in Cockpit</span>
-                <ArrowRight size={13} />
-              </button>
-            </div>
-          </div>
-
-          {/* 3 Step Breakdown inside the specimen */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* 1. Document Forensics */}
-            <div className="rounded-lg bg-paper p-4 border border-paper-line space-y-2.5">
-              <span className="text-[11px] font-mono uppercase text-ink-mut">
-                (A) Ledger Forensics
-              </span>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-ink-mut">Arithmetic Ledger:</span>
-                <span className={`font-mono font-semibold ${selectedCase.document.tampered ? "text-status-declined" : "text-status-approved"}`}>
-                  {selectedCase.document.tampered ? "FAILED (Discrepancy)" : "PASSED (0.00 Diff)"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-ink-mut">PDF Producer:</span>
-                <span className="font-mono text-ink">
-                  {selectedCase.document.tampered ? "Canva Editor (Altered)" : "HDFC Core Banking"}
-                </span>
-              </div>
-              <p className="text-[11px] text-ink-mut/80 pt-1">
-                {selectedCase.document.tampered
-                  ? "Line item arithmetic does not reconcile with closing balance. Stopped by forensic gate."
-                  : "Every transaction adds up with zero discrepancy. Authorized banking service."}
-              </p>
-            </div>
-
-            {/* 2. Score & SHAP */}
-            <div className="rounded-lg bg-paper p-4 border border-paper-line space-y-2.5">
-              <span className="text-[11px] font-mono uppercase text-ink-mut">
-                (B) Risk Score & SHAP
-              </span>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-ink-mut">Calibrated Score:</span>
-                <span className="font-mono text-lg font-bold text-ink">
-                  {selectedCase.creditScore} / 900
-                </span>
-              </div>
-              {selectedCase.shapEntries[0] && (
-                <div className="text-xs space-y-1">
-                  <div className="flex justify-between">
-                    <span className="text-ink-mut truncate max-w-[130px]">
-                      {selectedCase.shapEntries[0].feature.replace(/_/g, " ")}:
-                    </span>
-                    <span className={`font-mono ${selectedCase.shapEntries[0].shap_value > 0 ? "text-status-approved" : "text-status-declined"}`}>
-                      {selectedCase.shapEntries[0].shap_value > 0 ? "+" : ""}
-                      {selectedCase.shapEntries[0].shap_value.toFixed(3)}
-                    </span>
-                  </div>
-                  <div className="w-full bg-paper-line h-1 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full ${selectedCase.shapEntries[0].shap_value > 0 ? "bg-status-approved" : "bg-status-declined"}`}
-                      style={{ width: `${Math.min(100, Math.abs(selectedCase.shapEntries[0].shap_value) * 160)}%` }}
+              {/* Top Card Header */}
+              <div className="flex items-center justify-between border-b border-[#222226] pb-4 font-mono text-[11px] uppercase tracking-widest">
+                <div className="flex items-center gap-3">
+                  {/* Concentric Status Emblem */}
+                  <span className="relative flex h-4 w-4 items-center justify-center border border-[#F0F0F0]/60 rounded-full">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        isTampered ? "bg-status-declined" : "bg-vermilion"
+                      }`}
                     />
+                  </span>
+                  <span className="text-[#F0F0F0]">ID: {selectedCase?.caseId.slice(0, 14) || "AXM-L1"}</span>
+                </div>
+                <span className="text-[#8E8E93]">LAYER 01 // FORENSICS</span>
+              </div>
+
+              {/* Interactive Specimen Switcher */}
+              <div className="mt-5 flex flex-wrap gap-2">
+                {cases.map((c) => {
+                  const active = c.caseId === selectedCase?.caseId;
+                  return (
+                    <button
+                      key={c.caseId}
+                      onClick={() => setActiveSpecimenId(c.caseId)}
+                      className={`border px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest transition-all ${
+                        active
+                          ? "border-vermilion bg-vermilion text-[#050505] font-bold"
+                          : "border-[#222226] bg-[#0D0D10] text-[#8E8E93] hover:border-[#F0F0F0]/40 hover:text-[#F0F0F0]"
+                      }`}
+                    >
+                      {c.applicant.name.split(" ")[0]} // {c.creditScore}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Extracted Ledger Telemetry */}
+              {selectedCase && (
+                <div className="mt-6 space-y-4">
+                  <div className="grid grid-cols-2 gap-4 border-y border-[#222226] py-4 font-mono">
+                    <div>
+                      <div className="text-[10px] uppercase tracking-widest text-[#8E8E93]">
+                        Applicant
+                      </div>
+                      <div className="mt-1 text-sm font-semibold text-[#F0F0F0]">
+                        {selectedCase.applicant.name}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[10px] uppercase tracking-widest text-[#8E8E93]">
+                        Ledger Integrity
+                      </div>
+                      <div
+                        className={`mt-1 text-sm font-bold ${
+                          isTampered ? "text-status-declined" : "text-status-approved"
+                        }`}
+                      >
+                        {statusLabel}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 font-mono text-xs">
+                    {selectedCase.document.fields.slice(0, 4).map((f) => (
+                      <div
+                        key={f.fieldId}
+                        className="flex items-center justify-between text-[#F0F0F0]/85"
+                      >
+                        <span className="text-[11px] uppercase tracking-wider text-[#8E8E93]">
+                          {f.label}
+                        </span>
+                        <span className="font-medium">{f.value}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* CSS Barcode + Action Footer */}
+                  <div className="mt-5 flex items-center justify-between border-t border-[#222226] pt-4">
+                    <div className="space-y-1">
+                      <div className="h-5 w-36 text-[#F0F0F0]/75 barcode-strip" />
+                      <div className="font-mono text-[9px] tracking-[0.28em] text-[#8E8E93]">
+                        748 922 104 889
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => onEnterCockpit(selectedCase.caseId)}
+                      className="border border-[#F0F0F0]/40 px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-[#F0F0F0] hover:border-vermilion hover:bg-vermilion hover:text-[#050505] transition-colors"
+                    >
+                      Open Dossier →
+                    </button>
                   </div>
                 </div>
               )}
             </div>
+          </div>
 
-            {/* 3. Decision Recommendation */}
-            <div className="rounded-lg bg-paper p-4 border border-paper-line space-y-2.5">
-              <span className="text-[11px] font-mono uppercase text-ink-mut">
-                (C) Policy Decision
+          {/* Right: Layer 01 Narrative */}
+          <div className="lg:col-span-6 space-y-6">
+            <div className="font-mono text-xs uppercase tracking-[0.25em] text-[#8E8E93]">
+              LAYER 01 // DOCUMENT INTELLIGENCE
+            </div>
+
+            <h2 className="font-display text-5xl sm:text-6xl md:text-7xl uppercase leading-[0.88] tracking-tighter">
+              Physics of{" "}
+              <span className="font-editorial italic font-normal lowercase tracking-normal text-vermilion">
+                verification.
               </span>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-ink-mut">Recommendation:</span>
-                <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded border ${
-                  selectedCase.decision.status === "APPROVED"
-                    ? "border-status-approved/30 text-status-approved bg-status-approved/10"
-                    : selectedCase.decision.status === "REFERRED"
-                    ? "border-status-referred/30 text-status-referred bg-status-referred/10"
-                    : "border-status-declined/30 text-status-declined bg-status-declined/10"
-                }`}>
-                  {selectedCase.decision.status}
-                </span>
+            </h2>
+
+            <p className="border-l border-[#F2B134] pl-5 font-mono text-xs sm:text-sm leading-relaxed text-[#F0F0F0]/75">
+              {decodeMode
+                ? "Before any credit score is calculated, AXIOM reads every bank statement page and checks that Opening Balance + Credits - Debits equals the Closing Balance. Fake or edited PDFs are caught immediately."
+                : "Multi-page pdfplumber table extraction and OCR bounding-box localization parse Kotak, HDFC, SBI, and UPI ledgers. Every statement undergoes double-entry arithmetic reconciliation and PDF metadata forensics before scoring."}
+            </p>
+
+            <div className="flex flex-wrap gap-3 pt-2 font-mono text-[11px] uppercase tracking-widest">
+              <span className="inline-flex items-center gap-2 border border-[#222226] bg-[#0D0D10] px-4 py-2 text-[#F0F0F0]">
+                <Cpu size={13} className="text-vermilion" />
+                PDFPLUMBER + OCR
+              </span>
+              <span className="inline-flex items-center gap-2 border border-[#222226] bg-[#0D0D10] px-4 py-2 text-[#F0F0F0]">
+                <Database size={13} className="text-[#F2B134]" />
+                ZERO FREE POINTS
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 4: INVERTED HIGH-CONTRAST LIGHT BAND (LAYERS 02 & 03) ─── */}
+      <section
+        id="layer-models"
+        className="relative z-10 bg-[#F0F0F0] text-[#050505] py-28 md:py-36 px-6 md:px-10"
+      >
+        <div className="mx-auto max-w-[90rem] grid grid-cols-1 lg:grid-cols-12 gap-14 items-start">
+          {/* Left Sticky Reticle Frame */}
+          <div className="lg:col-span-5 lg:sticky lg:top-32">
+            <div className="relative border border-[#050505]/25 bg-[#F5F5F5] p-8 aspect-square max-w-md mx-auto flex flex-col justify-between">
+              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[#050505]/60">
+                <span>TARGET // SOLVENCY</span>
+                <span className="text-vermilion font-bold">SYS-02 & 03</span>
               </div>
-              <p className="text-[11px] text-ink-mut/80 leading-relaxed">
-                {selectedCase.decision.status === "APPROVED"
-                  ? "Clean profile with zero adverse reason codes. Fast-tracked for automated review."
-                  : selectedCase.decision.status === "REFERRED"
-                  ? "Gig income volatility triggers human-in-the-loop escalation with full evidence dossier."
-                  : "Critical arithmetic failure and metadata tampering trigger hard decline."}
+
+              <div className="flex items-center justify-center py-6 relative">
+                {/* Continuous 60fps Multi-Ring Gyroscope */}
+                <div className="relative w-56 h-56 flex items-center justify-center">
+                  <div className="absolute inset-0 rounded-full border border-dashed border-[#050505]/25 animate-[spin_20s_linear_infinite]" />
+                  <div className="absolute inset-5 rounded-full border border-vermilion/40 animate-[spin_12s_linear_infinite_reverse]" />
+                  <div className="absolute inset-10 rounded-full border border-[#050505]/15 animate-[spin_16s_linear_infinite]" />
+                  <Crosshair
+                    size={120}
+                    strokeWidth={0.75}
+                    className="text-[#050505]/45 animate-[spin_28s_linear_infinite]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[#050505]/15 pt-4 font-mono text-[10px] uppercase tracking-widest text-[#050505]/70">
+                <span>22 TABULAR FEATURES</span>
+                <span>DTI CAP &le; 40%</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Stacked Layer Explanations */}
+          <div className="lg:col-span-7 space-y-20">
+            {/* Layer 02 */}
+            <div className="space-y-5">
+              <div className="font-mono text-xs uppercase tracking-[0.25em] text-[#050505]/60">
+                LAYER 02 // ANOMALY ML
+              </div>
+              <h3 className="font-display text-4xl sm:text-5xl md:text-6xl uppercase leading-[0.9] tracking-tighter">
+                Isolation{" "}
+                <span className="font-editorial italic font-normal lowercase tracking-normal text-vermilion">
+                  boundaries.
+                </span>
+              </h3>
+              <p className="border-l border-[#050505] pl-5 font-mono text-xs sm:text-sm leading-relaxed text-[#050505]/75">
+                {decodeMode
+                  ? "An unsupervised AI detector scans transaction history for fake cash spikes at the end of the month or money sent back-and-forth between friends just to inflate turnover."
+                  : "Scikit-learn Isolation Forest evaluates transaction stream velocity, ticket variance, and outflow ratios. Paired with domain heuristics to trap circular round-tripping transfers and end-of-cycle window dressing."}
               </p>
             </div>
+
+            {/* Layer 03 */}
+            <div className="space-y-5">
+              <div className="font-mono text-xs uppercase tracking-[0.25em] text-vermilion font-semibold">
+                LAYER 03 // CALIBRATED RISK + XAI
+              </div>
+              <h3 className="font-display text-4xl sm:text-5xl md:text-6xl uppercase leading-[0.9] tracking-tighter">
+                Monotonic{" "}
+                <span className="font-editorial italic font-normal lowercase tracking-normal text-vermilion">
+                  attribution.
+                </span>
+              </h3>
+              <p className="border-l border-vermilion pl-5 font-mono text-xs sm:text-sm leading-relaxed text-[#050505]/75">
+                {decodeMode
+                  ? "Our scoring model guarantees common-sense banking rules: higher savings and lower EMIs always help your score. Every point gained or lost is explained clearly using SHAP."
+                  : "Calibrated LightGBM enforces strict monotonic domain constraints across 22 cashflow features. TreeSHAP decomposes every Probability of Default into exact log-odds attributions mapped to ECOA adverse action codes."}
+              </p>
+
+              <div className="pt-2 flex flex-wrap gap-3 font-mono text-[11px] uppercase tracking-widest">
+                <span className="border border-[#050505]/30 px-3.5 py-1.5">
+                  ROC-AUC + Brier Calibrated
+                </span>
+                <span className="border border-vermilion/60 text-vermilion px-3.5 py-1.5">
+                  Zero Unearned Points
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ── Grounded Empirical Benchmarks (RQ1 - RQ5) ────────────────────── */}
-      <section id="benchmarks" className="py-20 px-6 max-w-5xl mx-auto space-y-10 border-t border-paper-line">
-        <div className="max-w-2xl space-y-2">
-          <span className="text-xs font-mono uppercase tracking-widest text-cobalt font-semibold">
-            Empirical Evaluation (RQ1 - RQ5)
+      {/* ── SECTION 5: TELEMETRY MARQUEE BAND 2 ───────────────────────────── */}
+      <div className="relative z-10 overflow-hidden border-y border-[#222226] bg-[#111111] py-3.5">
+        <div className="animate-marquee-slow font-mono text-xs uppercase tracking-[0.22em] text-[#F0F0F0]/70">
+          <span className="mx-6">
+            // LANGGRAPH STATEFUL DAG ORCHESTRATION // FAIRLEARN DEMOGRAPHIC PARITY // FAITHFULNESS HALLUCINATION GUARDRAIL // COUNTERFACTUAL WHAT-IF SIMULATOR //
           </span>
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-ink">
-            Evaluated on held-out test splits.
-          </h2>
-          <p className="text-xs font-mono text-ink-mut">
-            Synthetic banking test set (n=500, 95% confidence intervals). All claims verified by evaluation harnesses.
-          </p>
+          <span className="mx-6">
+            // LANGGRAPH STATEFUL DAG ORCHESTRATION // FAIRLEARN DEMOGRAPHIC PARITY // FAITHFULNESS HALLUCINATION GUARDRAIL // COUNTERFACTUAL WHAT-IF SIMULATOR //
+          </span>
         </div>
+      </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-          {/* Tile 1 */}
-          <div className="rounded-xl border border-paper-line bg-paper-card p-5 space-y-1">
-            <span className="text-2xl sm:text-3xl font-display font-extrabold text-status-approved">
-              100.0%
+      {/* ── SECTION 6: LAYERS 04 & 05 — FINAL CALL TO ACTION ──────────────── */}
+      <section className="relative z-10 mx-auto max-w-[90rem] px-6 md:px-10 py-32 text-center">
+        <div className="mx-auto max-w-2xl space-y-7">
+          <div className="font-mono text-xs uppercase tracking-[0.3em] text-[#8E8E93]">
+            LAYER 04 & 05 // ORCHESTRATION & COMPLIANCE
+          </div>
+
+          <h2 className="font-display text-5xl sm:text-7xl md:text-8xl uppercase leading-[0.86] tracking-tighter">
+            Future{" "}
+            <span className="font-editorial italic font-normal lowercase tracking-normal text-vermilion">
+              underwriting.
             </span>
-            <p className="text-xs font-semibold text-ink">Tamper Catch Rate</p>
-            <p className="text-[11px] text-ink-mut leading-tight">
-              0 of 40 adversarial files bypassed arithmetic forensics (RQ1).
-            </p>
-          </div>
-
-          {/* Tile 2 */}
-          <div className="rounded-xl border border-paper-line bg-paper-card p-5 space-y-1">
-            <span className="text-2xl sm:text-3xl font-display font-extrabold text-cobalt">
-              0.61 vs 0.48
-            </span>
-            <p className="text-xs font-semibold text-ink">AUC-ROC Comparison</p>
-            <p className="text-[11px] text-ink-mut leading-tight">
-              Multimodal document features vs tabular-only bureau baseline (RQ2).
-            </p>
-          </div>
-
-          {/* Tile 3 */}
-          <div className="rounded-xl border border-paper-line bg-paper-card p-5 space-y-1">
-            <span className="text-2xl sm:text-3xl font-display font-extrabold text-status-approved">
-              0.0% vs 100%
-            </span>
-            <p className="text-xs font-semibold text-ink">Tamper False Approvals</p>
-            <p className="text-[11px] text-ink-mut leading-tight">
-              Orchestrated pipeline vs naive single-model approval of forgeries (RQ5).
-            </p>
-          </div>
-
-          {/* Tile 4 */}
-          <div className="rounded-xl border border-paper-line bg-paper-card p-5 space-y-1">
-            <span className="text-2xl sm:text-3xl font-display font-extrabold text-ink">
-              1.34 ms
-            </span>
-            <p className="text-xs font-semibold text-ink">Engine Latency</p>
-            <p className="text-[11px] text-ink-mut leading-tight">
-              Mean extraction and ledger reconciliation validation speed (RQ1).
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Responsible AI & Fairness Teaser ─────────────────────────────── */}
-      <section id="fairness" className="py-20 px-6 max-w-5xl mx-auto border-t border-paper-line space-y-8">
-        <div className="rounded-2xl border border-paper-line bg-paper-card p-8 sm:p-10 space-y-5">
-          <div className="flex items-center gap-2 text-xs font-mono font-semibold text-cobalt">
-            <Scale size={15} />
-            <span>RESPONSIBLE AI & FAIRLEARN DEMOGRAPHIC AUDIT</span>
-          </div>
-
-          <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-ink max-w-2xl">
-            Demographic data is used for bias auditing, never as a credit input.
           </h2>
 
-          <p className="text-sm text-ink-mut max-w-2xl leading-relaxed">
-            Every model version undergoes automated Fairlearn evaluation across Gender, Age Cohorts, and Geographic Regions.
-            The Four-Fifths rule screen ensures that no protected group experiences disparate impact in selection rates.
+          <p className="font-mono text-xs sm:text-sm leading-relaxed text-[#8E8E93]">
+            {decodeMode
+              ? "Upload real bank statements or UPI screenshots, test counterfactual loan terms in the Advisory Simulator, and audit demographic fairness in one workspace."
+              : "LangGraph orchestrates every decision node with SHA-256 audit trails, Fairlearn disparate-impact verification, and interactive counterfactual loan simulation."}
           </p>
 
-          <div className="pt-3 flex flex-wrap gap-6 text-xs font-mono text-ink-mut border-t border-paper-line">
-            <div>
-              <span className="text-ink font-semibold">DPD Threshold:</span> &lt; 0.10
-            </div>
-            <div>
-              <span className="text-ink font-semibold">Equalized Odds Delta:</span> &lt; 0.10
-            </div>
-            <div>
-              <span className="text-ink font-semibold">Four-Fifths Ratio:</span> 0.82 (Compliant)
-            </div>
+          <div className="pt-4 flex flex-wrap justify-center gap-4">
+            <button
+              onClick={() => onEnterCockpit(selectedCase?.caseId)}
+              className="group inline-flex items-center gap-3 border border-vermilion bg-vermilion px-8 py-4 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#050505] transition-all hover:bg-transparent hover:text-vermilion"
+            >
+              <Network size={15} />
+              <span>Launch AXIOM Cockpit</span>
+            </button>
           </div>
         </div>
-      </section>
 
-      {/* ── Bottom Call to Action ────────────────────────────────────────── */}
-      <section className="py-24 px-6 border-t border-paper-line bg-paper-card text-center space-y-6">
-        <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-ink">
-          Step into the Underwriter Cockpit.
-        </h2>
-        <p className="text-sm text-ink-mut max-w-lg mx-auto leading-relaxed">
-          Review authentic and adversarial statement files, simulate what-if credit improvement scenarios, and inspect full audit provenance.
-        </p>
-
-        <button
-          onClick={() => onEnterCockpit()}
-          className="btn-wipe inline-flex items-center gap-2.5 rounded-lg bg-vermilion text-white px-8 py-4 text-sm font-semibold hover:text-paper shadow-md"
-        >
-          <span>Launch Operational Cockpit</span>
-          <ArrowRight size={16} />
-        </button>
-      </section>
-
-      {/* ── Big Footer Wordmark (Warhol Inspired) ────────────────────────── */}
-      <footer className="py-16 px-6 border-t border-paper-line bg-paper text-ink space-y-8">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
-          <div>
-            <p className="font-display font-extrabold text-4xl sm:text-6xl text-ink tracking-tighter">
-              UNDERWRITEROS
-            </p>
-            <p className="text-xs font-mono text-ink-mut mt-2">
-              Agentic Multimodal AI Credit Decision Support Platform &middot; Capstone CSET 489
-            </p>
+        {/* Minimal Footer */}
+        <footer className="mt-28 flex items-center justify-between gap-4 border-t border-[#222226] pt-8 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8E8E93]">
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={13} className="text-vermilion" />
+            <span>AXIOM. // EXPLAINABLE CREDIT INTELLIGENCE</span>
           </div>
-
-          <div className="text-xs font-mono text-ink-mut space-y-1 md:text-right">
-            <p>Designed with Paper & Vermilion</p>
-            <p>Human-in-the-Loop &middot; No Autonomous Declines</p>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      </section>
     </div>
   );
 }

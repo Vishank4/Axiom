@@ -7,21 +7,24 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Core Paper and Vermilion palette (Section 7)
-        paper: "#F4F1EA",
-        "paper-card": "#FBF9F4",
-        "paper-line": "#DDD8CC",
-        ink: "#0E0E0C",
+        // Void-Black + Inverted Contrast + Vermilion Palette (AXIOM.)
+        "void-black": "#050505",
+        offwhite: "#F0F0F0",
+        "surface-dark": "#111111",
+        paper: "#F0F0F0",
+        "paper-card": "#F5F5F5",
+        "paper-line": "#D4D4D8",
+        ink: "#050505",
         "ink-mut": "#6B6A64",
         vermilion: "#FF5A1F",
         cobalt: "#2B3BFF",
-        
-        // Cockpit Dark Theme palette
-        "cockpit-bg": "#0E0E0C",
-        "cockpit-card": "#17171A",
-        "cockpit-line": "#2A2A2E",
-        "cockpit-text": "#F4F1EA",
-        "cockpit-mut": "#A7A59D",
+
+        // Cockpit Void-Black Theme palette
+        "cockpit-bg": "#050505",
+        "cockpit-card": "#0D0D10",
+        "cockpit-line": "#222226",
+        "cockpit-text": "#F0F0F0",
+        "cockpit-mut": "#8E8E93",
         
         // Status colors (Strictly state-only, never brand)
         status: {
@@ -43,7 +46,8 @@ export default {
         "crimson-warn": "#E5484D",
       },
       fontFamily: {
-        display: ['"Bricolage Grotesque"', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['"Oswald"', '"Syne"', 'Impact', 'sans-serif'],
+        editorial: ['"Playfair Display"', 'Georgia', 'serif'],
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
